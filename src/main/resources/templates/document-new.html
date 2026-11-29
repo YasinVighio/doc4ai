@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('New document')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <h1 class="h3 mb-3">New document</h1>
+    <form th:action="@{/documents}" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="title">Title</label>
+            <input class="form-control" type="text" id="title" name="title" required>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label" for="documentTypeId">Type</label>
+                <select class="form-select" id="documentTypeId" name="documentTypeId" required>
+                    <option th:each="type : ${types}" th:value="${type.id}" th:text="${type.name}">Guide</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="destination">Destination</label>
+                <select class="form-select" id="destination" name="destination" required>
+                    <option value="PRIVATE">My private documents</option>
+                    <option th:each="workspace : ${workspaces}" th:value="'WORKSPACE:' + ${workspace.id}"
+                            th:text="${workspace.name}">Workspace</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="tags">Tags (comma separated)</label>
+                <input class="form-control" type="text" id="tags" name="tags">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="content">Content (Markdown)</label>
+                <textarea class="form-control" id="content" name="content" rows="16" data-markdown-source></textarea>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Preview</label>
+                <div id="preview" class="markdown-body border rounded p-3"></div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Create</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/layout :: markdownScripts}"></th:block>
+</body>
+</html>

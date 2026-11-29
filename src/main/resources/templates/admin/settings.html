@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Settings')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4" style="max-width: 40rem;">
+    <h1 class="h3 mb-3">Settings</h1>
+    <form th:action="@{/admin/settings}" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="dateFormat">Date format</label>
+            <input class="form-control" type="text" id="dateFormat" name="dateFormat"
+                   th:value="${settings.dateFormat}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="rejectedRetentionDays">Rejected document retention (days)</label>
+            <input class="form-control" type="number" min="0" id="rejectedRetentionDays"
+                   name="rejectedRetentionDays" th:value="${settings.rejectedRetentionDays}" required>
+        </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="cleanupEnabled" name="cleanupEnabled" value="true"
+                   th:checked="${settings.rejectedCleanupEnabled}">
+            <label class="form-check-label" for="cleanupEnabled">Delete rejected documents automatically</label>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

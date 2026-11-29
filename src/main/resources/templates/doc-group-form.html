@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doc group')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <h1 class="h3 mb-3" th:text="${docGroup != null} ? 'Edit doc group' : 'New doc group'">Doc group</h1>
+    <form th:action="@{${formAction}}" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="name">Name</label>
+            <input class="form-control" type="text" id="name" name="name" th:value="${docGroup?.name}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="description">Description</label>
+            <textarea class="form-control" id="description" name="description" rows="3"
+                      th:text="${docGroup?.description}"></textarea>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="publishingMode">Publishing mode</label>
+            <select class="form-select" id="publishingMode" name="publishingMode">
+                <option value="">Inherit from workspace</option>
+                <option th:each="mode : ${modes}" th:value="${mode}" th:text="${mode}"
+                        th:selected="${docGroup != null and docGroup.publishingMode == mode}">DIRECT</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

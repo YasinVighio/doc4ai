@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Private')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <h1 class="h3">My private documents</h1>
+    <p class="text-muted" th:if="${#lists.isEmpty(documents)}">You have no private documents.</p>
+    <ul class="list-group mb-4">
+        <li class="list-group-item" th:each="document : ${documents}">
+            <a th:href="@{/documents/{id}(id=${document.id})}" th:text="${document.title}">Title</a>
+        </li>
+    </ul>
+
+    <h2 class="h5">Private groups</h2>
+    <p class="text-muted" th:if="${#lists.isEmpty(privateGroups)}">You have no private groups.</p>
+    <ul class="list-group mb-3">
+        <li class="list-group-item" th:each="group : ${privateGroups}">
+            <div class="fw-bold" th:text="${group.name}">Group</div>
+            <form class="d-flex gap-2 mt-2" th:action="@{/private-groups/{id}(id=${group.id})}" method="post">
+                <input class="form-control form-control-sm" type="text" name="name" th:value="${group.name}" required>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Rename</button>
+            </form>
+            <form class="d-flex gap-2 mt-2" th:action="@{/private-groups/{id}/share(id=${group.id})}" method="post">
+                <select class="form-select form-select-sm" name="destinationType">
+                    <option value="WORKSPACE">Workspace</option>
+                    <option value="DOC_GROUP">Doc group</option>
+                </select>
+                <input class="form-control form-control-sm" type="number" name="destinationId" min="1"
+                       placeholder="Destination id" required>
+                <button type="submit" class="btn btn-outline-success btn-sm">Share</button>
+            </form>
+            <form class="mt-2" th:action="@{/private-groups/{id}/delete(id=${group.id})}" method="post">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+            </form>
+        </li>
+    </ul>
+
+    <h2 class="h5">Create a private group</h2>
+    <form class="d-flex gap-2" th:action="@{/private-groups}" method="post">
+        <input class="form-control" type="text" name="name" placeholder="Group name" required>
+        <button type="submit" class="btn btn-primary">Create</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

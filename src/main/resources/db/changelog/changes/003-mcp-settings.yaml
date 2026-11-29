@@ -1,0 +1,65 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-mcp-token
+      author: doc4ai
+      changes:
+        - createTable:
+            tableName: mcp_token
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_hash
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_mcp_token_hash
+              - column:
+                  name: expires_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: mcp_token
+            indexName: idx_mcp_token_user
+            columns:
+              - column:
+                  name: user_id
+
+  - changeSet:
+      id: 003-app-setting
+      author: doc4ai
+      changes:
+        - createTable:
+            tableName: app_setting
+            columns:
+              - column:
+                  name: setting_key
+                  type: varchar(100)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: setting_value
+                  type: varchar(255)
+                  constraints:
+                    nullable: false

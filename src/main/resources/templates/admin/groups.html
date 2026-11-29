@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Groups')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <h1 class="h3 mb-3">Groups and permissions</h1>
+
+    <div class="card mb-3" th:each="group : ${groups}">
+        <div class="card-body">
+            <h2 class="h5" th:text="${group.name}">Group</h2>
+            <p class="mb-1"><strong>Members:</strong>
+                <span th:text="${#lists.isEmpty(group.memberNames)} ? 'none' : ${#strings.listJoin(group.memberNames, ', ')}">none</span>
+            </p>
+            <p class="mb-3"><strong>Permissions:</strong>
+                <span th:text="${#lists.isEmpty(group.permissions)} ? 'none' : ${#strings.listJoin(group.permissions, ', ')}">none</span>
+            </p>
+            <form class="row g-2 mb-2" th:action="@{/admin/groups/{id}/members(id=${group.id})}" method="post">
+                <div class="col-md-6">
+                    <select class="form-select form-select-sm" name="userId" required>
+                        <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">user</option>
+                    </select>
+                </div>
+                <div class="col-md-6"><button type="submit" class="btn btn-outline-primary btn-sm">Add member</button></div>
+            </form>
+            <form class="row g-2" th:action="@{/admin/groups/{id}/permissions(id=${group.id})}" method="post">
+                <div class="col-md-4"><input class="form-control form-control-sm" type="text" name="entity"
+                                             placeholder="Entity, e.g. WORKSPACE" required></div>
+                <div class="col-md-4"><input class="form-control form-control-sm" type="text" name="action"
+                                             placeholder="Action, e.g. CREATE" required></div>
+                <div class="col-md-4"><button type="submit" class="btn btn-outline-primary btn-sm">Grant permission</button></div>
+            </form>
+        </div>
+    </div>
+
+    <h2 class="h5 mt-4">Create a group</h2>
+    <form class="row g-2" th:action="@{/admin/groups}" method="post">
+        <div class="col-md-6"><input class="form-control" type="text" name="name" placeholder="Group name" required></div>
+        <div class="col-md-6"><button type="submit" class="btn btn-primary">Create</button></div>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

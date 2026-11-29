@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <h1 class="h3 mb-3">Notifications</h1>
+    <p class="text-muted" th:if="${#lists.isEmpty(notifications)}">You have no notifications.</p>
+    <ul class="list-group">
+        <li class="list-group-item d-flex justify-content-between align-items-center"
+            th:each="notification : ${notifications}">
+            <div>
+                <span th:classappend="${notification.read} ? 'text-muted' : 'fw-bold'"
+                      th:text="${notification.message}">message</span>
+                <a th:if="${notification.documentId != null}"
+                   th:href="@{/documents/{id}(id=${notification.documentId})}">open</a>
+                <div class="small text-muted" th:text="${@dateFormatter.format(notification.createdAt)}">date</div>
+            </div>
+            <form th:unless="${notification.read}" th:action="@{/notifications/{id}/read(id=${notification.id})}"
+                  method="post">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Mark read</button>
+            </form>
+        </li>
+    </ul>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <h1 class="h3 mb-3">Admin Panel</h1>
+    <div class="list-group">
+        <a class="list-group-item list-group-item-action" th:href="@{/admin/users}">Users</a>
+        <a class="list-group-item list-group-item-action" th:href="@{/admin/groups}">Groups and permissions</a>
+        <a class="list-group-item list-group-item-action" th:href="@{/admin/settings}">Settings</a>
+        <a class="list-group-item list-group-item-action" th:href="@{/admin/audit}">Audit log</a>
+        <a class="list-group-item list-group-item-action" th:href="@{/admin/monitor}">Performance monitor</a>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

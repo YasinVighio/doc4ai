@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <meta name="color-scheme" content="dark">
+    <script>document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
+    <title th:text="${title} + ' - doc4ai'">doc4ai</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<nav th:fragment="nav" class="navbar navbar-expand-md app-navbar">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">doc4ai</a>
+        <ul class="navbar-nav me-auto" th:if="${account != null}">
+            <li class="nav-item"><a class="nav-link" th:href="@{/}">Workspaces</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/private}">Private</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/tokens}">Tokens</a></li>
+            <li class="nav-item" th:if="${account.canViewDocumentTypes()}">
+                <a class="nav-link" th:href="@{/document-types}">Document types</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/notifications}">Notifications
+                    <span class="badge bg-danger" th:if="${account.unreadCount() > 0}"
+                          th:text="${account.unreadCount()}">0</span>
+                </a>
+            </li>
+            <li class="nav-item" th:if="${account.superUser()}">
+                <a class="nav-link" th:href="@{/admin}">Admin</a>
+            </li>
+        </ul>
+        <form class="d-flex me-3" th:if="${account != null}" th:action="@{/search}" method="get">
+            <input class="form-control form-control-sm me-2" type="search" name="tags" placeholder="Search tags: a, b">
+            <button type="submit" class="btn btn-outline-light btn-sm">Search</button>
+        </form>
+        <form class="d-flex align-items-center" th:if="${account != null}" th:action="@{/logout}" method="post">
+            <span class="navbar-text me-3" th:text="${account.username()}">user</span>
+            <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>
+        </form>
+    </div>
+</nav>
+<div th:fragment="flash" th:if="${flashError != null}" class="alert alert-danger" role="alert"
+     th:text="${flashError}">Error</div>
+<th:block th:fragment="scripts">
+    <script th:src="@{/vendor/jquery.min.js}"></script>
+    <script th:src="@{/vendor/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+<th:block th:fragment="markdownScripts">
+    <script th:src="@{/vendor/marked.min.js}"></script>
+    <script th:src="@{/vendor/purify.min.js}"></script>
+    <script th:src="@{/vendor/mermaid.min.js}"></script>
+    <script th:src="@{/js/markdown.js}"></script>
+</th:block>
+</body>
+</html>

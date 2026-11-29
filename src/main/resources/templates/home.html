@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Workspaces')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Workspaces</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" th:if="${account.canCreateWorkspace()}"
+               th:href="@{/workspaces/new}">New workspace</a>
+            <a class="btn btn-primary" th:href="@{/documents/new}">New document</a>
+        </div>
+    </div>
+    <p class="text-muted" th:if="${#lists.isEmpty(workspaces)}">There are no workspaces you can see yet.</p>
+    <div class="list-group">
+        <a class="list-group-item list-group-item-action" th:each="workspace : ${workspaces}"
+           th:href="@{/workspaces/{id}(id=${workspace.id})}">
+            <strong th:text="${workspace.name}">Name</strong>
+            <span class="badge bg-secondary ms-2" th:text="${workspace.publishingMode}">DIRECT</span>
+            <div class="text-muted" th:text="${workspace.description}">Description</div>
+        </a>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

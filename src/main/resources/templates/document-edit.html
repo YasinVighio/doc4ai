@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Edit document')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <h1 class="h3 mb-3">Edit document</h1>
+    <form th:action="@{/documents/{id}/edit(id=${document.id})}" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="title">Title</label>
+            <input class="form-control" type="text" id="title" name="title" th:value="${document.title}" required>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label" for="documentTypeId">Type</label>
+                <select class="form-select" id="documentTypeId" name="documentTypeId" required>
+                    <option th:each="type : ${types}" th:value="${type.id}" th:text="${type.name}"
+                            th:selected="${type.id == document.documentTypeId}">Guide</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="tags">Tags (comma separated)</label>
+                <input class="form-control" type="text" id="tags" name="tags" th:value="${tagText}">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="content">Content (Markdown)</label>
+                <textarea class="form-control" id="content" name="content" rows="16" data-markdown-source
+                          th:text="${document.content}"></textarea>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Preview</label>
+                <div id="preview" class="markdown-body border rounded p-3"></div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-link" th:href="@{/documents/{id}(id=${document.id})}">Cancel</a>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/layout :: markdownScripts}"></th:block>
+</body>
+</html>

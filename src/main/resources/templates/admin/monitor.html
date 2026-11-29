@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Performance monitor')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Performance monitor</h1>
+        <a class="btn btn-outline-light btn-sm" th:href="@{/admin/monitor}">Refresh</a>
+    </div>
+
+    <h2 class="h5 mt-4" id="memory">Memory usage</h2>
+    <p>
+        Heap
+        <strong th:text="${#numbers.formatDecimal(memory.heap.used / 1048576.0, 1, 1)} + ' MB'">0 MB</strong>
+        used of
+        <span th:text="${#numbers.formatDecimal(memory.heap.committed / 1048576.0, 1, 1)} + ' MB committed'">0</span>
+        <span th:if="${memory.heap.max >= 0}"
+              th:text="'(max ' + ${#numbers.formatDecimal(memory.heap.max / 1048576.0, 1, 1)} + ' MB)'"></span>
+        &middot; Non-heap
+        <strong th:text="${#numbers.formatDecimal(memory.nonHeap.used / 1048576.0, 1, 1)} + ' MB'">0 MB</strong>
+        &middot; Uptime <span th:text="${memory.uptimeMillis / 60000} + ' min'">0 min</span>
+        &middot; <span th:text="${memory.processors}">1</span> CPUs
+        &middot; Load <span th:text="${memory.systemLoadAverage}">0</span>
+    </p>
+    <table class="table table-sm">
+        <thead><tr><th>Memory pool</th><th>Type</th><th>Used (MB)</th><th>Committed (MB)</th><th>Max (MB)</th></tr></thead>
+        <tbody>
+        <tr th:each="pool : ${memory.pools}">
+            <td th:text="${pool.name}">pool</td>
+            <td th:text="${pool.type}">HEAP</td>
+            <td th:text="${#numbers.formatDecimal(pool.usage.used / 1048576.0, 1, 1)}">0</td>
+            <td th:text="${#numbers.formatDecimal(pool.usage.committed / 1048576.0, 1, 1)}">0</td>
+            <td th:text="${pool.usage.max >= 0} ? ${#numbers.formatDecimal(pool.usage.max / 1048576.0, 1, 1)} : '-'">0</td>
+        </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm">
+        <thead><tr><th>Garbage collector</th><th>Collections</th><th>Total time (ms)</th></tr></thead>
+        <tbody>
+        <tr th:each="gc : ${memory.collectors}">
+            <td th:text="${gc.name}">gc</td>
+            <td th:text="${gc.collections}">0</td>
+            <td th:text="${gc.totalMillis}">0</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2 class="h5 mt-4" id="heap-dump">Heap dump</h2>
+    <p class="text-muted">
+        Creates a snapshot of the live objects and downloads it as an <code>.hprof</code> file. It pauses the
+        application briefly and can contain passwords and other secrets, so store it safely.
+    </p>
+    <form th:action="@{/api/admin/monitor/heap-dump}" method="post">
+        <button type="submit" class="btn btn-primary btn-sm">Download heap dump</button>
+    </form>
+
+    <h2 class="h5 mt-4" id="jobs">Scheduled jobs</h2>
+    <p class="text-muted" th:if="${#lists.isEmpty(jobs)}">No scheduled jobs are registered.</p>
+    <table class="table table-sm" th:unless="${#lists.isEmpty(jobs)}">
+        <thead><tr><th>Job</th><th>Trigger</th><th>Status</th><th>Next run</th></tr></thead>
+        <tbody>
+        <tr th:each="job : ${jobs}">
+            <td th:text="${job.name}">job</td>
+            <td th:text="${job.trigger}">cron</td>
+            <td><span class="badge" th:classappend="${job.status == 'RUNNING'} ? 'bg-success' : 'bg-secondary'"
+                      th:text="${job.status}">WAITING</span></td>
+            <td th:text="${job.nextRun != null} ? ${@dateFormatter.format(job.nextRun)} : '-'">-</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2 class="h5 mt-4" id="database">Database</h2>
+    <p>
+        <strong th:text="${database.product}">PostgreSQL</strong>
+        <span th:text="${database.version}">16</span>
+        &middot; Round trip <strong th:text="${database.pingMillis} + ' ms'">1 ms</strong>
+    </p>
+    <table class="table table-sm" th:if="${database.pool != null}">
+        <thead><tr><th>Connection pool</th><th>Active</th><th>Idle</th><th>Total</th><th>Waiting</th><th>Max</th></tr></thead>
+        <tbody>
+        <tr>
+            <td th:text="${database.pool.name}">pool</td>
+            <td th:text="${database.pool.active}">0</td>
+            <td th:text="${database.pool.idle}">0</td>
+            <td th:text="${database.pool.total}">0</td>
+            <td th:text="${database.pool.waiting}">0</td>
+            <td th:text="${database.pool.max}">0</td>
+        </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm" th:unless="${#maps.isEmpty(database.statistics)}">
+        <thead><tr><th>Server statistic</th><th>Value</th></tr></thead>
+        <tbody>
+        <tr th:each="entry : ${database.statistics}">
+            <td th:text="${entry.key}">key</td>
+            <td th:text="${entry.value}">value</td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="text-muted" th:if="${#maps.isEmpty(database.statistics)}">
+        Server statistics are available on PostgreSQL only.
+    </p>
+
+    <h2 class="h5 mt-4" id="threads">Running threads</h2>
+    <p>
+        <strong th:text="${threads.total}">0</strong> live
+        (<span th:text="${threads.daemon}">0</span> daemon), peak <span th:text="${threads.peak}">0</span>,
+        <span th:text="${threads.startedTotal}">0</span> started since launch
+        <span th:each="state : ${threads.countByState}" class="badge bg-secondary ms-1"
+              th:text="${state.key} + ' ' + ${state.value}">RUNNABLE 1</span>
+    </p>
+    <div class="alert alert-danger" th:unless="${#lists.isEmpty(threads.deadlockedThreadIds)}"
+         th:text="'Deadlocked threads: ' + ${threads.deadlockedThreadIds}">Deadlock</div>
+    <table class="table table-sm">
+        <thead><tr><th>Id</th><th>Name</th><th>State</th><th>CPU (ms)</th><th>Waiting on</th><th>Lock owner</th></tr></thead>
+        <tbody>
+        <tr th:each="thread : ${threads.threads}">
+            <td th:text="${thread.id}">1</td>
+            <td th:text="${thread.name} + (${thread.daemon} ? ' (daemon)' : '')">main</td>
+            <td th:text="${thread.state}">RUNNABLE</td>
+            <td th:text="${thread.cpuMillis >= 0} ? ${thread.cpuMillis} : '-'">0</td>
+            <td th:text="${thread.waitingOn}">lock</td>
+            <td th:text="${thread.lockOwner}">owner</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

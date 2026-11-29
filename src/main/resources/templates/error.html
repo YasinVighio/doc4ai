@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <h1 class="h3" th:text="${error.status} + ' ' + ${error.error}">Error</h1>
+    <p th:text="${error.message}">Something went wrong.</p>
+    <a class="btn btn-secondary" th:href="@{/}">Back to home</a>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

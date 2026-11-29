@@ -1,0 +1,404 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-scoped-group-permission
+      author: doc4ai
+      changes:
+        - addColumn:
+            tableName: group_permission
+            columns:
+              - column:
+                  name: scope_type
+                  type: varchar(20)
+                  defaultValue: GLOBAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scope_id
+                  type: bigint
+                  defaultValueNumeric: 0
+                  remarks: 0 for GLOBAL scope
+                  constraints:
+                    nullable: false
+        - dropPrimaryKey:
+            tableName: group_permission
+            constraintName: pk_group_permission
+        - addPrimaryKey:
+            tableName: group_permission
+            columnNames: group_id, entity, action, scope_type, scope_id
+            constraintName: pk_group_permission
+
+  - changeSet:
+      id: 005-workspace-structure
+      author: doc4ai
+      changes:
+        - createTable:
+            tableName: workspace
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+              - column:
+                  name: publishing_mode
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: doc_group
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: workspace_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_doc_group_workspace
+                    references: workspace(id)
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+              - column:
+                  name: publishing_mode
+                  type: varchar(20)
+        - createTable:
+            tableName: document_type
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+        - createTable:
+            tableName: private_group
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_private_group_owner
+                    references: app_user(id)
+                    deleteCascade: true
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 006-documents
+      author: doc4ai
+      changes:
+        - createTable:
+            tableName: document
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: document_type_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: clob
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: destination_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: destination_id
+                  type: bigint
+              - column:
+                  name: author_id
+                  type: bigint
+              - column:
+                  name: author_username
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_version
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: staged_title
+                  type: varchar(500)
+              - column:
+                  name: staged_document_type_id
+                  type: bigint
+              - column:
+                  name: staged_content
+                  type: clob
+              - column:
+                  name: staged_tags
+                  type: varchar(2000)
+              - column:
+                  name: staged_by
+                  type: varchar(100)
+              - column:
+                  name: rejection_disposition
+                  type: varchar(30)
+              - column:
+                  name: rejected_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: document_tag
+            columns:
+              - column:
+                  name: document_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_document_tag_document
+                    references: document(id)
+                    deleteCascade: true
+              - column:
+                  name: tag
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: document_version
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: document_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_document_version_document
+                    references: document(id)
+                    deleteCascade: true
+              - column:
+                  name: version_number
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: clob
+              - column:
+                  name: tags
+                  type: varchar(2000)
+              - column:
+                  name: created_by
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: document_review
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: document_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_document_review_document
+                    references: document(id)
+                    deleteCascade: true
+              - column:
+                  name: reviewer
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: decision
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: suggestion
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: document_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_suggestion_document
+                    references: document(id)
+                    deleteCascade: true
+              - column:
+                  name: proposed_content
+                  type: clob
+              - column:
+                  name: note
+                  type: varchar(2000)
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: author
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: change_request
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: document_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_change_request_document
+                    references: document(id)
+                    deleteCascade: true
+              - column:
+                  name: message
+                  type: varchar(2000)
+              - column:
+                  name: status
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recipient_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: assignee_user_id
+                  type: bigint
+              - column:
+                  name: submitted_by
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 007-document-indexes
+      author: doc4ai
+      changes:
+        - createIndex:
+            tableName: document
+            indexName: idx_document_destination
+            columns:
+              - column:
+                  name: destination_type
+              - column:
+                  name: destination_id
+        - addUniqueConstraint:
+            tableName: document_version
+            columnNames: document_id, version_number
+            constraintName: uq_document_version_number
+

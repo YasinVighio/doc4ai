@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${version.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <a th:href="@{/documents/{id}(id=${document.id})}">&larr; Current version</a>
+    <h1 class="h3 mt-2 mb-1" th:text="${version.title}">Title</h1>
+    <p class="text-muted">
+        Version <span th:text="${version.number}">1</span> by
+        <span th:text="${version.createdBy}">user</span>
+        <span th:text="${@dateFormatter.format(version.createdAt)}">date</span>
+    </p>
+    <div class="mb-2">
+        <span class="badge bg-info text-dark me-1" th:each="tag : ${version.tags}" th:text="${tag}">tag</span>
+    </div>
+    <div id="rendered" class="markdown-body border rounded p-3 mb-3"></div>
+    <details>
+        <summary>Markdown source</summary>
+        <pre id="source" th:text="${version.content}"></pre>
+    </details>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/layout :: markdownScripts}"></th:block>
+</body>
+</html>

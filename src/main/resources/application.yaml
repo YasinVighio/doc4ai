@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: doc4ai
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  ai:
+    mcp:
+      server:
+        name: doc4ai
+        version: 0.0.1
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,threaddump,heapdump

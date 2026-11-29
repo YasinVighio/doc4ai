@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${docGroup.name})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <a th:href="@{/workspaces/{id}(id=${docGroup.workspaceId})}">&larr; Workspace</a>
+    <div class="d-flex justify-content-between align-items-center mt-2">
+        <h1 class="h3" th:text="${docGroup.name}">Doc group</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/doc-groups/{id}/edit(id=${docGroup.id})}">Edit</a>
+            <form th:action="@{/doc-groups/{id}/delete(id=${docGroup.id})}" method="post">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+            </form>
+        </div>
+    </div>
+    <p class="text-muted" th:text="${docGroup.description}">Description</p>
+    <p class="text-muted" th:if="${#lists.isEmpty(documents)}">No documents.</p>
+    <ul class="list-group">
+        <li class="list-group-item" th:each="document : ${documents}">
+            <a th:href="@{/documents/{id}(id=${document.id})}" th:text="${document.title}">Title</a>
+            <span class="badge bg-secondary ms-2" th:text="${document.status}">PUBLISHED</span>
+        </li>
+    </ul>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

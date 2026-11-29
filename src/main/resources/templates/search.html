@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Search')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <h1 class="h3 mb-3">Search by tags</h1>
+    <p class="text-muted" th:if="${#strings.isEmpty(tags)}">Enter one or more tags separated by commas.</p>
+    <p class="text-muted" th:if="${!#strings.isEmpty(tags) and #lists.isEmpty(documents)}">
+        No documents carry all of: <span th:text="${tags}">tags</span>.</p>
+    <ul class="list-group">
+        <li class="list-group-item" th:each="document : ${documents}">
+            <a th:href="@{/documents/{id}(id=${document.id})}" th:text="${document.title}">Title</a>
+            <span class="badge bg-secondary ms-2" th:text="${document.status}">PUBLISHED</span>
+            <span class="badge bg-info text-dark ms-1" th:each="tag : ${document.tags}" th:text="${tag}">tag</span>
+        </li>
+    </ul>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
