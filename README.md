@@ -98,4 +98,5 @@ docs/                 # BRD, FSD, implementation status, test cases
 
 - [Business Requirements (BRD)](docs/brd.md)
 - [Functional Specification (FSD)](docs/fsd.md)
+- [Database ERD (Mermaid)](docs/db-erd.mmd)
 - [Implementation status](docs/implementation-status.md)

@@ -1,0 +1,161 @@
+erDiagram
+    app_user ||--o{ user_group_member : "belongs to"
+    user_group ||--o{ user_group_member : "has"
+    user_group ||--o{ group_permission : "grants"
+    app_user ||--o{ private_group : "owns"
+    app_user ||--o{ mcp_token : "has"
+    app_user ||--o{ notification : "receives"
+    app_user |o--o{ document : "authors"
+    app_user |o--o{ change_request : "assigned"
+
+    workspace ||--o{ doc_group : "contains"
+    workspace |o--o{ document : "destination (WORKSPACE)"
+    doc_group |o--o{ document : "destination (DOC_GROUP)"
+    private_group |o--o{ document : "destination (PRIVATE_GROUP)"
+    document_type ||--o{ document : "types"
+
+    document ||--o{ document_tag : "tagged"
+    document ||--o{ document_version : "versions"
+    document ||--o{ document_review : "reviews"
+    document ||--o{ suggestion : "suggestions"
+    document ||--o{ change_request : "change requests"
+    document |o--o{ notification : "about"
+
+    app_user {
+        bigint id PK
+        varchar name
+        varchar username
+        varchar username_key UK
+        varchar password_hash
+        boolean active
+        boolean super_user
+    }
+    user_group {
+        bigint id PK
+        varchar name UK
+    }
+    user_group_member {
+        bigint group_id PK, FK
+        bigint user_id PK, FK
+    }
+    group_permission {
+        bigint group_id PK, FK
+        varchar entity PK
+        varchar action PK
+        varchar scope_type PK "GLOBAL default"
+        bigint scope_id PK "0 for GLOBAL"
+    }
+    audit_log {
+        bigint id PK
+        varchar actor
+        varchar action
+        varchar target_type
+        varchar target_id
+        varchar details
+        timestamptz created_at
+    }
+    workspace {
+        bigint id PK
+        varchar name
+        varchar description
+        varchar publishing_mode
+    }
+    doc_group {
+        bigint id PK
+        bigint workspace_id FK
+        varchar name
+        varchar description
+        varchar publishing_mode
+    }
+    document_type {
+        bigint id PK
+        varchar name
+        varchar description
+    }
+    private_group {
+        bigint id PK
+        bigint owner_id FK
+        varchar name
+    }
+    document {
+        bigint id PK
+        varchar title
+        bigint document_type_id
+        clob content
+        varchar status
+        varchar destination_type "polymorphic"
+        bigint destination_id "polymorphic"
+        bigint author_id
+        varchar author_username
+        int current_version
+        varchar staged_title
+        bigint staged_document_type_id
+        clob staged_content
+        varchar staged_tags
+        varchar staged_by
+        varchar rejection_disposition
+        timestamptz rejected_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    document_tag {
+        bigint document_id FK
+        varchar tag
+    }
+    document_version {
+        bigint id PK
+        bigint document_id FK
+        int version_number "unique per document"
+        varchar title
+        clob content
+        varchar tags
+        varchar created_by
+        timestamptz created_at
+    }
+    document_review {
+        bigint id PK
+        bigint document_id FK
+        varchar reviewer
+        varchar decision
+        timestamptz created_at
+    }
+    suggestion {
+        bigint id PK
+        bigint document_id FK
+        clob proposed_content
+        varchar note
+        varchar status
+        varchar author
+        timestamptz created_at
+    }
+    change_request {
+        bigint id PK
+        bigint document_id FK
+        varchar message
+        varchar status
+        varchar recipient_type
+        bigint assignee_user_id
+        varchar submitted_by
+        timestamptz created_at
+    }
+    mcp_token {
+        bigint id PK
+        bigint user_id
+        varchar name
+        varchar token_hash UK
+        timestamptz expires_at
+        timestamptz created_at
+    }
+    app_setting {
+        varchar setting_key PK
+        varchar setting_value
+    }
+    notification {
+        bigint id PK
+        bigint user_id
+        varchar type
+        bigint document_id
+        varchar message
+        boolean is_read
+        timestamptz created_at
+    }
