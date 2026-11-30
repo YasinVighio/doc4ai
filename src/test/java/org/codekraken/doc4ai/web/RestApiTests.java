@@ -430,6 +430,21 @@ class RestApiTests extends WebTestSupport {
     }
 
     @Test
+    @DisplayName("GET /api/destinations/search finds workspaces by name and offers nothing for PRIVATE")
+    void shouldSearchDestinations_byTypeAndName() throws Exception {
+        mvc.perform(get("/api/destinations/search").param("type", "WORKSPACE").param("q", "approval")
+                        .with(asUser(SU)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(approval.id()))
+                .andExpect(jsonPath("$[0].name").value("Approval ws"));
+
+        mvc.perform(get("/api/destinations/search").param("type", "PRIVATE").with(asUser(SU)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     @DisplayName("P4-20: document status values are the service's, e.g. a private document stays PRIVATE")
     void shouldReportPrivateStatus() throws Exception {
         DocumentDto privateDoc = createDoc("author", type.id(), privateRoot(), "Secret notes");

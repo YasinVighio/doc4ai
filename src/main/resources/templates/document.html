@@ -57,9 +57,10 @@
                 <option value="DOC_GROUP">Doc group</option>
             </select>
         </div>
-        <div class="col-auto">
-            <input class="form-control form-control-sm" type="number" name="destinationId" min="1"
-                   placeholder="Destination id" required>
+        <div class="col-auto position-relative">
+            <input class="form-control form-control-sm" type="text" autocomplete="off"
+                   placeholder="Search destination" data-destination-search="/api/destinations/search">
+            <input type="hidden" name="destinationId">
         </div>
         <div class="col-auto"><button type="submit" class="btn btn-outline-success btn-sm">Share</button></div>
     </form>
@@ -73,9 +74,10 @@
                 <option value="PRIVATE">Private</option>
             </select>
         </div>
-        <div class="col-auto">
-            <input class="form-control form-control-sm" type="number" name="destinationId" min="1"
-                   placeholder="Destination id (not for private)">
+        <div class="col-auto position-relative">
+            <input class="form-control form-control-sm" type="text" autocomplete="off"
+                   placeholder="Search destination" data-destination-search="/api/destinations/search">
+            <input type="hidden" name="destinationId">
         </div>
         <div class="col-auto"><button type="submit" class="btn btn-outline-secondary btn-sm">Move</button></div>
     </form>
