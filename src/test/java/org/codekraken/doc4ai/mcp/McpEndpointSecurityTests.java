@@ -27,9 +27,9 @@ import org.springframework.web.context.WebApplicationContext;
 class McpEndpointSecurityTests extends Phase3TestSupport {
 
     private static final String ENDPOINT = "/mcp";
-    private static final String CREATE_WORKSPACE_CALL = """
-            {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"create_workspace",
-            "arguments":{"name":"Injected","description":"d","publishingMode":"DIRECT"}}}""";
+    private static final String CREATE_DOC_CALL = """
+            {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"create_doc",
+            "arguments":{"title":"Injected","documentTypeId":1,"destinationType":"WORKSPACE","destinationId":1}}}""";
 
     @Autowired
     private WebApplicationContext context;
@@ -49,34 +49,34 @@ class McpEndpointSecurityTests extends Phase3TestSupport {
         MockHttpServletRequestBuilder request = post(ENDPOINT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
-                .content(CREATE_WORKSPACE_CALL);
+                .content(CREATE_DOC_CALL);
         return authorization == null ? request : request.header("Authorization", authorization);
     }
 
-    private int workspaceCount() {
-        return jdbc.queryForObject("select count(*) from workspace", Integer.class);
+    private int documentCount() {
+        return jdbc.queryForObject("select count(*) from document", Integer.class);
     }
 
     @Test
     @DisplayName("P4-1: a request without a token is rejected with 401 and no tool runs")
     void shouldReturn401_whenTokenMissing() throws Exception {
-        int before = workspaceCount();
+        int before = documentCount();
 
         int status = mvc.perform(mcpCall(null)).andReturn().getResponse().getStatus();
 
         assertThat(status).isEqualTo(401);
-        assertThat(workspaceCount()).isEqualTo(before);
+        assertThat(documentCount()).isEqualTo(before);
     }
 
     @Test
     @DisplayName("P4-1: a request with an unknown token is rejected with 401 and no tool runs")
     void shouldReturn401_whenTokenInvalid() throws Exception {
-        int before = workspaceCount();
+        int before = documentCount();
 
         int status = mvc.perform(mcpCall("Bearer not-a-real-token")).andReturn().getResponse().getStatus();
 
         assertThat(status).isEqualTo(401);
-        assertThat(workspaceCount()).isEqualTo(before);
+        assertThat(documentCount()).isEqualTo(before);
     }
 
     @Test
@@ -84,12 +84,12 @@ class McpEndpointSecurityTests extends Phase3TestSupport {
     void shouldReturn401_whenTokenExpired() throws Exception {
         CreatedToken token = tokenService.createToken("alice", "short", 1);
         clock.advance(Duration.ofDays(2));
-        int before = workspaceCount();
+        int before = documentCount();
 
         int status = mvc.perform(mcpCall("Bearer " + token.secret())).andReturn().getResponse().getStatus();
 
         assertThat(status).isEqualTo(401);
-        assertThat(workspaceCount()).isEqualTo(before);
+        assertThat(documentCount()).isEqualTo(before);
     }
 
     @Test
@@ -114,14 +114,14 @@ class McpEndpointSecurityTests extends Phase3TestSupport {
     }
 
     @Test
-    @DisplayName("P4-3: a tool call over HTTP runs as the token's user, so a user without permission creates nothing")
+    @DisplayName("P4-3: a tool call over HTTP runs as the token's user, so a user without permission creates no document")
     void shouldRunToolAsTokenUser_whenCalledOverHttp() throws Exception {
         CreatedToken token = tokenService.createToken("alice", "agent", null);
-        int before = workspaceCount();
+        int before = documentCount();
 
         mvc.perform(mcpCall("Bearer " + token.secret()));
 
-        assertThat(workspaceCount()).isEqualTo(before);
+        assertThat(documentCount()).isEqualTo(before);
     }
 
     @Test

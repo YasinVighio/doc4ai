@@ -1,10 +1,15 @@
+db:
+  active: mysql
+  postgres: { url: "localhost:5432", username: postgres, password: pgadmin12 }
+  mysql:    { url: "localhost:3306", username: root,     password: rootuser }
+
 doc4ai:
   database:
-    vendor: postgres
-    url: localhost:5432
-    name: doc4ai
-    username: postgres
-    password: pgadmin12
+    vendor: ${db.active}
+    url: ${db.${db.active}.url}
+    name: doc4ai_dev
+    username: ${db.${db.active}.username}
+    password: ${db.${db.active}.password}
   superuser:
     username: admin
     password: admin

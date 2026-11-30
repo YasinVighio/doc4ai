@@ -17,7 +17,7 @@ class DatabaseEnvironmentPostProcessorTests {
 
     private static final String SECRET = "s3cr3t-pw";
 
-    private final DatabaseEnvironmentPostProcessor processor = new DatabaseEnvironmentPostProcessor();
+    private final DatabaseEnvironmentPostProcessor processor = new DatabaseEnvironmentPostProcessor(settings -> { });
 
     private MockEnvironment devEnvironment(String vendor) {
         return new MockEnvironment()

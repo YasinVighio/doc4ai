@@ -72,6 +72,17 @@ public class DocGroupService {
                 .toList();
     }
 
+    /** Viewable doc groups of any workspace whose name contains the text, ignoring case. */
+    @Transactional(readOnly = true)
+    public List<DocGroupDto> findDocGroups(String actor, String name) {
+        String wanted = name == null ? "" : name.strip().toLowerCase(java.util.Locale.ROOT);
+        return repository.findAll().stream()
+                .filter(group -> group.getName().toLowerCase(java.util.Locale.ROOT).contains(wanted))
+                .filter(group -> permissionService.isAllowed(actor, ENTITY, "VIEW", Scope.docGroup(group.getId())))
+                .map(group -> toDto(group, workspaceService.publishingModeOf(group.getWorkspaceId())))
+                .toList();
+    }
+
     @Transactional
     public void deleteDocGroup(String actor, long id) {
         permissionService.requireAllowed(actor, ENTITY, "DELETE", Scope.docGroup(id));

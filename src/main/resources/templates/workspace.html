@@ -7,13 +7,40 @@
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="d-flex justify-content-between align-items-center">
         <h1 class="h3" th:text="${workspace.name}">Workspace</h1>
-        <div class="btn-group">
-            <a class="btn btn-outline-secondary btn-sm" th:href="@{/workspaces/{id}/edit(id=${workspace.id})}">Edit</a>
-            <a class="btn btn-outline-primary btn-sm"
+        <div class="btn-group" th:if="${canUpdateWorkspace or canCreateDocGroup}">
+            <a class="btn btn-outline-secondary btn-sm" th:if="${canUpdateWorkspace}"
+               th:href="@{/workspaces/{id}/edit(id=${workspace.id})}">Edit</a>
+            <a class="btn btn-outline-primary btn-sm" th:if="${canCreateDocGroup}"
                th:href="@{/workspaces/{id}/doc-groups/new(id=${workspace.id})}">New doc group</a>
         </div>
     </div>
     <p class="text-muted" th:text="${workspace.description}">Description</p>
+
+    <h2 class="h5 mt-4">Members</h2>
+    <p class="text-muted small mb-2">Members can reach this workspace; their user groups decide what they may do.</p>
+    <ul class="list-group mb-2">
+        <li class="list-group-item d-flex justify-content-between align-items-center" th:each="member : ${members}">
+            <span>
+                <span th:text="${member.username}">user</span>
+                <span class="badge bg-secondary ms-1" th:if="${member.creator}">creator</span>
+            </span>
+            <form th:if="${canUpdateWorkspace}" method="post"
+                  th:action="@{/workspaces/{id}/members/{userId}/delete(id=${workspace.id},userId=${member.userId})}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+            </form>
+        </li>
+    </ul>
+    <p class="text-muted" th:if="${#lists.isEmpty(members)}">No members.</p>
+    <form class="d-flex gap-2 mb-4" th:if="${canUpdateWorkspace}"
+          th:action="@{/workspaces/{id}/members(id=${workspace.id})}" method="post">
+        <div class="position-relative flex-grow-1">
+            <input class="form-control form-control-sm" type="text" id="memberSearch" autocomplete="off"
+                   placeholder="Find a user by name or username"
+                   data-user-search="/api/users/search" data-user-target="#memberUserId">
+            <input type="hidden" id="memberUserId" name="userId">
+        </div>
+        <div><button type="submit" class="btn btn-outline-primary btn-sm">Add member</button></div>
+    </form>
 
     <h2 class="h5 mt-4">Doc groups</h2>
     <p class="text-muted" th:if="${#lists.isEmpty(docGroups)}">No doc groups.</p>

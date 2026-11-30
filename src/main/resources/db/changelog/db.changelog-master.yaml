@@ -7,3 +7,5 @@ databaseChangeLog:
       file: db/changelog/changes/003-mcp-settings.yaml
   - include:
       file: db/changelog/changes/004-notifications.yaml
+  - include:
+      file: db/changelog/changes/005-workspace-members.yaml

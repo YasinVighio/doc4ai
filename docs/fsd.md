@@ -288,6 +288,19 @@ documents.
 Workspace settings include publishing behavior. A Workspace may be
 configured for direct publishing or approval-based publishing.
 
+### 7.4 Workspace Members
+
+-   Members are individual users; a User Group cannot be a member.
+-   Only members (and the Super User) can reach a Workspace and its
+    Document Groups. Within it, a member may do only what their User
+    Groups permit; membership grants no actions by itself.
+-   The creator becomes a member automatically and can always view the
+    Workspace.
+-   Users with Workspace Update permission in that Workspace, and the
+    Super User, can add and remove members.
+-   Action buttons in the UI are shown only when the user holds the
+    matching right.
+
 ## 8. Document Group Management
 
 ### 8.1 Supported Operations
@@ -658,380 +671,32 @@ Rules:
                           suggestions, or implement Change    applicable workflow
                           Requests                            rules
 
-  `list_doc`              List accessible                     View permission for
-                          private/shared/Workspace/Document   each result
-                          Group documents                     
-
-  `search_doc`            Semantic and/or tag-based search    View permission for
-                          across accessible documents         each result
+  `search_doc`            Search by text (like match on     View permission for
+                          title, content and tags) across     each result
+                          accessible documents
   -----------------------------------------------------------------------------------
 
-### 17.4 Workspace Tools
+### 17.4 Workspace and Document Group Tools
 
   -----------------------------------------------------------------------
   Tool                    Function                Authorization
   ----------------------- ----------------------- -----------------------
-  `create_workspace`      Create a Workspace      Create permission
+  `fetch_workspace`       List accessible         View permission
+                          Workspaces, or those
+                          whose name contains
+                          the given name
 
-  `fetch_workspace`       Retrieve Workspace      View permission
-                          details                 
-
-  `update_workspace`      Update Workspace        Update permission
-                          details/settings        
-
-  `list_workspace`        List accessible         View permission
-                          Workspaces              
+  `fetch_doc_group`       List accessible         View permission
+                          Document Groups, or
+                          those whose name
+                          contains the given name
   -----------------------------------------------------------------------
 
-There is no Workspace deletion tool because Workspaces cannot be
-deleted.
-
-### 17.5 Document Group Tools
-
-  -----------------------------------------------------------------------
-  Tool                    Function                Authorization
-  ----------------------- ----------------------- -----------------------
-  `create_doc_group`      Create a Document Group Create permission in
-                                                  parent Workspace
-
-  `fetch_doc_group`       Retrieve Document Group View permission
-                          details                 
-
-  `update_doc_group`      Update Document Group   Update permission
-                          details/settings        
-
-  `list_doc_group`        List accessible         View permission
-                          Document Groups         
-  -----------------------------------------------------------------------
-
-A Document Group deletion MCP tool has not been confirmed. If exposed,
-it must enforce the rule that the group contains no documents before
-deletion.
-
-### 17.6 MCP Response Security
-
--   Return only fields the user is authorized to see.
--   Do not disclose inaccessible document existence or content.
--   Validate every operation, including list and search results.
--   Treat the access token as a credential; never include it in logs or
-    error messages.
-
-## 18. Super User Admin Panel
-
-The Admin Panel is available to the Super User.
-
-### 18.1 Date Formatter Settings
-
-The Super User can configure application date formatting. The settings
-control date presentation in User View.
-
-Exact format options and timezone behavior remain open.
-
-### 18.2 User Password Updates
-
-The Super User can update any user's password through the Admin Panel.
-
-Password changes must use the application's secure password handling.
-Passwords must not be logged.
-
-### 18.3 Rejected Document Retention
-
-The Super User can configure the global retention period for rejected
-documents.
-
--   The value must not be hardcoded.
--   The scheduled cleanup job reads the configured value.
--   The setting applies globally to rejected documents.
--   Changes to the setting must be reflected by subsequent cleanup
-    executions.
-
-### 18.4 Audit Log Access
-
-Audit log visibility is permission-controlled. Only users who have the
-required access may view audit records.
-
-### 18.5 User Search
-
-User lookup in administrative workflows must support name/username
-autocomplete and return a maximum of 10 matches.
-
-## 19. Audit Logging
-
-### 19.1 Events to Audit
-
-At minimum, record:
-
--   User creation, update, deactivation, and deletion.
--   User group creation, update, deletion, and membership changes.
--   Permission changes.
--   Workspace and Document Group operations.
--   Document creation, update, approval, rejection, publishing, Change
-    Requests, assignment/reassignment, and deletion.
--   MCP token creation, revocation, and expiration events.
--   Administrative password updates.
--   Relevant application configuration changes.
-
-### 19.2 Access Control
-
-Audit log access is controlled by permissions. The user stated that
-those who have access may view the logs.
-
-### 19.3 Audit Record Integrity and Retention
-
-Retention duration and protection against modification/deletion have not
-been specified. Audit records should not be exposed to unauthorized
-users.
-
-## 20. Logging and Operational Monitoring
-
-### 20.1 Application Logging
-
--   The application must have a properly configured logging system.
--   Logging must be configured through a dedicated Spring
-    `@Configuration` class.
--   Logging behavior must be consistent across application components.
--   Logs must support troubleshooting, monitoring, and auditing.
--   Never log passwords, access tokens, or other credentials.
--   The Super User can set the application log level (ERROR, WARN, INFO,
-    DEBUG, TRACE; default INFO) on the Settings page or via
-    `/api/admin/settings`. It applies to the `org.codekraken.doc4ai`
-    package immediately, is stored as `log_level`, and is re-applied at
-    startup. An unsupported or blank level is rejected.
-
-### 20.2 Spring Boot Actuator
-
-The Super User shall have access to authorized Actuator endpoints,
-including:
-
--   Thread information and thread dumps.
--   Heap dump.
--   RAM/JVM memory usage.
--   Health.
--   Metrics.
-
-Sensitive endpoints must be restricted to the Super User and must not be
-exposed through MCP.
-
-## 21. User View Frontend
-
-### 21.1 Technology
-
--   Thymeleaf.
--   Bootstrap.
--   jQuery.
--   JavaScript.
-
-### 21.2 Theme
-
-Use a dark, GitHub-style visual theme with blue accents (changed from
-blue-and-white on 29 November 2026).
-
-### 21.3 Naming
-
-The user-facing application interface is called **User View**. Do not
-rename it to User Management Panel or Admin Panel. The Super
-User-specific administrative area is the **Admin Panel**.
-
-### 21.4 Document Interaction
-
-Document opening defaults to Preview mode. Mermaid diagrams are
-represented by links/placeholders that open a zoomable and pannable
-modal.
-
-## 22. Bootstrap and Environment Configuration
-
-### 22.1 Default Environment
-
--   The default environment is `dev`.
--   If no environment is supplied, start using the development
-    environment.
-
-### 22.2 Development Bootstrap
-
-Development configuration is read from `application-dev.yml`, including:
-
--   Database configuration under `doc4ai.database`: `vendor` (postgres or mysql), `url` (server `host:port` only), `name`, `username`, `password`.
-    The JDBC URL, driver, username and password of the datasource are derived from them at startup. A missing or
-    unsupported vendor, or a malformed url or name, stops startup with a message naming the property (never the password).
-    An explicitly configured `spring.datasource.url` takes precedence, and without `doc4ai.database.*` the datasource settings stay untouched.
--   Super User username.
--   Super User password.
-
-The development bootstrap uses those configured Super User credentials.
-
-### 22.3 Production Bootstrap
-
-Production database configuration is read from:
-
--   `DB_VENDOR` (`postgres` or `mysql`; prompted as "1. Postgres 2. MySQL" when missing)
--   `DB_URL` (server `host:port` only; an optional `jdbc:<vendor>://` prefix is tolerated, a database path or spaces are rejected)
--   `DB_NAME` (letters, digits and `_` only; prompted separately, blank answers are asked again)
--   `DB_USER`
--   `DB_PWD`
-
-If any required variable is missing, prompt the operator for the missing
-value using console input (`System.out.println()` and `Scanner`, as
-specified).
-
-Then:
-
-1.  Build the JDBC URL from vendor, `DB_URL` and `DB_NAME`. Prompt order for missing values: vendor, URL, name, user, password.
-2.  Test the database server connection, then create the database if it is absent.
-3.  If the connection fails, display a clear and actionable error
-    message.
-4.  Exit startup without continuing application initialization.
-
-### 22.4 Production Super User Bootstrap
-
-In production:
-
--   Always prompt for the Super User username.
--   Always prompt for the Super User password.
--   If the Super User does not exist, create it.
--   If the Super User already exists, update its password using the
-    supplied password.
-
-Password input should be masked where the runtime supports it.
-`System.console().readPassword()` may be used when available; a fallback
-is required for environments where `System.console()` is unavailable.
-
-### 22.5 Configuration Safety
-
--   Do not log database credentials or Super User passwords.
--   Do not print secrets back to the console.
--   Validate database connectivity before proceeding with bootstrap
-    operations.
-
-## 23. Scheduled Cleanup
-
-A scheduled job shall clean up rejected documents according to the
-global retention period configured in the Super User Admin Panel.
-
-The job must:
-
--   Read the current configured retention period.
--   Identify rejected documents whose retention period has elapsed.
--   Apply the confirmed deletion disposition.
--   Preserve unrelated documents and organizational resources.
-
-**Open:** The exact interaction between the user's choice to keep a
-rejected document privately and the global cleanup period must be
-finalized before implementation.
-
-## 24. Functional Acceptance Criteria
-
-### 24.1 Authorization
-
--   A user without View permission cannot retrieve a document through
-    User View or MCP.
--   A user without Update permission cannot update a document through
-    User View or MCP.
--   Document Group permissions take precedence over Workspace
-    permissions for documents inside the group.
--   Change Request recipients do not gain Update permission merely by
-    being recipients.
-
-### 24.2 Workspaces and Document Groups
-
--   A Workspace cannot be deleted.
--   A Document Group containing documents cannot be deleted.
--   Documents must be moved to the Workspace level or another Document
-    Group before deletion.
-
-### 24.3 Private Resources
-
--   A user can create private documents and private Document Groups.
--   Sharing requires Create Document permission in the destination.
--   Sharing follows destination publishing settings.
--   Deleting the owner deletes all private resources.
--   Deleting the owner does not delete documents already shared into
-    organizational destinations.
-
-### 24.4 Approval and Change Requests
-
--   Multiple reviewers can participate.
--   One assigned reviewer approval is sufficient.
--   Applying suggestions during pending review updates the same pending
-    document without creating a new version.
--   A Change Request can be submitted against a published document by a
-    user with permission.
--   A deleted responsible user leaves an Unassigned Change Requested
-    item.
--   An authorized user can assign it to an eligible user.
-
-### 24.5 Versioning
-
--   Changes to approved/published Workspace or Document Group documents
-    create versions.
--   Previous versions remain available.
--   Applying suggestions to a pending document does not create a new
-    version.
-
-### 24.6 MCP
-
--   Users generate tokens through User View.
--   Blank expiration means lifetime validity.
--   A configured expiration invalidates the token at expiry.
--   Revoked tokens are deleted.
--   Deactivation/deletion removes all user tokens.
--   MCP operations enforce the user's permissions.
-
-### 24.7 Search and Export
-
--   Search returns only documents the user can access.
--   Semantic search and tag-based search are supported.
--   Content-only export includes original Markdown and Mermaid source.
--   Complete export contains `metadata.json` and `content.md`.
-
-### 24.8 Bootstrap
-
--   No supplied environment means `dev`.
--   Development settings are read from `application-dev.yml`.
--   Production prompts for missing database environment variables.
--   Production validates database connectivity and exits on failure.
--   Production always prompts for Super User credentials and creates or
-    updates the Super User accordingly.
-
-## 25. Open Functional Decisions
-
-The following decisions must be confirmed before the corresponding
-functionality is finalized:
-
-1.  **Reviewer rejection precedence:** One approval is sufficient, but
-    the outcome when a reviewer rejects while another approves is not
-    fully defined.
-2.  **Rejected-document disposition:** Clarify whether a document
-    selected to be kept privately is exempt from the global retention
-    cleanup.
-3.  **Version creation point:** Clarify whether each save to a published
-    document creates a version or whether a version is created at a
-    defined publication/commit point.
-4.  **Deactivation behavior:** Define whether deactivated users can be
-    reactivated and what happens to their private-resource visibility
-    while deactivated.
-5.  **Document deletion:** Define soft versus permanent deletion and
-    history/reference handling.
-6.  **Approval resubmission:** Define the lifecycle after a rejected
-    document is resubmitted.
-7.  **Audit policy:** Define retention duration and whether audit
-    records are immutable.
-8.  **Date formatter:** Define supported patterns and timezone behavior.
-9.  **Token expiration input:** Define whether the user selects a
-    date/time, a duration, or both. Blank remains lifetime.
-10. **Private Document Group sharing:** Define container
-    ownership/provenance after its documents become part of an
-    organizational destination.
-11. **Notification behavior:** Define notifications for review
-    assignments, approvals, rejections, Change Requests, reassignment,
-    and cleanup.
-12. **Full permission matrix:** Transcribe and approve the complete
-    entity/action permission catalogue before implementation.
-13. **Rejected document cleanup semantics:** Define the exact timestamp
-    from which the configured retention period is measured (for example,
-    rejection time).
-14. **Production console input:** Confirm behavior for non-interactive
-    production environments where a console/Scanner prompt cannot be
-    supplied.
+Workspaces and Document Groups are read-only through MCP; `fetch_doc`
+likewise lists accessible documents (optionally by title) when no `id`
+is given. `update_doc` can also move a document to another destination
+(visibility level) and changes only the fields that are supplied.
+There are no deletion tools.
 
 ------------------------------------------------------------------------
 
@@ -1042,16 +707,9 @@ functionality is finalized:
   Document         `create_doc`
   Document         `fetch_doc`
   Document         `update_doc`
-  Document         `list_doc`
   Document         `search_doc`
-  Workspace        `create_workspace`
   Workspace        `fetch_workspace`
-  Workspace        `update_workspace`
-  Workspace        `list_workspace`
-  Document Group   `create_doc_group`
   Document Group   `fetch_doc_group`
-  Document Group   `update_doc_group`
-  Document Group   `list_doc_group`
 
 No Workspace delete tool is permitted. A Document Group delete MCP tool
 has not been confirmed.

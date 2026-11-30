@@ -16,6 +16,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 
+import jakarta.persistence.EntityManager;
+
 /**
  * Shared fixture: Spring context on the test profile (H2 + Liquibase), rolled back per test,
  * with a Super User already present.
@@ -47,6 +49,9 @@ public abstract class FoundationTestSupport {
     @Autowired
     protected JdbcTemplate jdbc;
 
+    @Autowired
+    protected EntityManager entityManager;
+
     @BeforeEach
     void createSuperUser() {
         userService.ensureSuperUser(SU, SU_PASSWORD);
@@ -67,6 +72,21 @@ public abstract class FoundationTestSupport {
         GroupSummary group = groupService.createGroup(SU, "Group of " + username);
         groupService.grantPermission(SU, group.id(), entity, action);
         groupService.addUser(SU, group.id(), user.id());
+        joinAllWorkspaces();
         return user;
+    }
+
+    /**
+     * Makes every regular user a member of every workspace, so tests that predate workspace membership keep
+     * testing their own rule. Membership itself is tested without this helper.
+     */
+    protected void joinAllWorkspaces() {
+        entityManager.flush();
+        jdbc.update("""
+                insert into workspace_member (workspace_id, user_id)
+                select w.id, u.id from workspace w cross join app_user u
+                where u.super_user = false
+                  and not exists (select 1 from workspace_member m where m.workspace_id = w.id and m.user_id = u.id)
+                """);
     }
 }

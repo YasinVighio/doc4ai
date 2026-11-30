@@ -23,7 +23,11 @@ class DevDatabaseVendorConfigTests {
     @Test
     @DisplayName("OUT-1: dev configuration declares the vendor as postgres or mysql")
     void shouldDeclareSupportedVendor_whenDevConfigLoaded() throws IOException {
-        Object vendor = devConfig().getProperty("doc4ai.database.vendor");
+        PropertySource<?> dev = devConfig();
+        Object vendor = dev.getProperty("doc4ai.database.vendor");
+        if ("${db.active}".equals(vendor)) {
+            vendor = dev.getProperty("db.active");
+        }
 
         assertThat(vendor).isNotNull();
         assertThat(vendor.toString().toLowerCase()).isIn("postgres", "mysql");

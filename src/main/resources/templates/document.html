@@ -19,7 +19,8 @@
             </div>
         </div>
         <div class="btn-group">
-            <a class="btn btn-outline-primary" th:href="@{/documents/{id}/edit(id=${document.id})}">Edit</a>
+            <a class="btn btn-outline-primary" th:if="${rights.canEdit()}"
+               th:href="@{/documents/{id}/edit(id=${document.id})}">Edit</a>
             <a class="btn btn-outline-secondary"
                th:href="@{/api/documents/{id}/export(id=${document.id},format='md')}">Export .md</a>
             <a class="btn btn-outline-secondary"
@@ -27,11 +28,12 @@
         </div>
     </div>
 
-    <div class="d-flex gap-2 mb-3" th:if="${document.status.name() == 'PENDING_REVIEW'}">
-        <form th:action="@{/documents/{id}/approve(id=${document.id})}" method="post">
+    <div class="d-flex gap-2 mb-3"
+         th:if="${document.status.name() == 'PENDING_REVIEW' and (rights.canApprove() or rights.canReject())}">
+        <form th:if="${rights.canApprove()}" th:action="@{/documents/{id}/approve(id=${document.id})}" method="post">
             <button type="submit" class="btn btn-success btn-sm">Approve</button>
         </form>
-        <form th:action="@{/documents/{id}/reject(id=${document.id})}" method="post">
+        <form th:if="${rights.canReject()}" th:action="@{/documents/{id}/reject(id=${document.id})}" method="post">
             <button type="submit" class="btn btn-danger btn-sm">Reject</button>
         </form>
     </div>
@@ -62,7 +64,8 @@
         <div class="col-auto"><button type="submit" class="btn btn-outline-success btn-sm">Share</button></div>
     </form>
 
-    <form class="row g-2 mb-3" th:action="@{/documents/{id}/move(id=${document.id})}" method="post">
+    <form class="row g-2 mb-3" th:if="${rights.canMove()}"
+          th:action="@{/documents/{id}/move(id=${document.id})}" method="post">
         <div class="col-auto">
             <select class="form-select form-select-sm" name="destinationType">
                 <option value="WORKSPACE">Workspace</option>
@@ -116,7 +119,8 @@
                     <div th:text="${suggestion.comment}">comment</div>
                 </li>
             </ul>
-            <form class="mb-4" th:action="@{/documents/{id}/suggestions(id=${document.id})}" method="post">
+            <form class="mb-4" th:if="${rights.canAddSuggestion() and document.status.name() == 'PENDING_REVIEW'}"
+                  th:action="@{/documents/{id}/suggestions(id=${document.id})}" method="post">
                 <textarea class="form-control mb-2" name="proposedContent" rows="3"
                           placeholder="Proposed content" required></textarea>
                 <input class="form-control mb-2" type="text" name="comment" placeholder="Comment">
@@ -130,7 +134,7 @@
                     <span th:text="${changeRequest.message}">message</span>
                     <span class="badge bg-secondary" th:text="${changeRequest.status}">OPEN</span>
                     <div class="mt-2" th:if="${changeRequest.status.name() != 'COMPLETED'}">
-                        <form class="d-flex gap-2 mb-1"
+                        <form class="d-flex gap-2 mb-1" th:if="${rights.canAssignChangeRequest()}"
                               th:action="@{/documents/{id}/change-requests/{crId}/reassign(id=${document.id},crId=${changeRequest.id})}"
                               method="post">
                             <input class="form-control form-control-sm" type="text" autocomplete="off"
@@ -140,14 +144,16 @@
                             <input type="hidden" name="userId" th:id="${'reassignUser' + changeRequest.id}" required>
                             <button type="submit" class="btn btn-outline-primary btn-sm">Reassign</button>
                         </form>
-                        <form th:action="@{/documents/{id}/change-requests/{crId}/complete(id=${document.id},crId=${changeRequest.id})}"
+                        <form th:if="${rights.canCompleteChangeRequest()}"
+                              th:action="@{/documents/{id}/change-requests/{crId}/complete(id=${document.id},crId=${changeRequest.id})}"
                               method="post">
                             <button type="submit" class="btn btn-outline-success btn-sm">Complete</button>
                         </form>
                     </div>
                 </li>
             </ul>
-            <form th:action="@{/documents/{id}/change-requests(id=${document.id})}" method="post">
+            <form th:if="${rights.canSubmitChangeRequest() and document.status.name() == 'PUBLISHED'}"
+                  th:action="@{/documents/{id}/change-requests(id=${document.id})}" method="post">
                 <textarea class="form-control mb-2" name="message" rows="2" placeholder="What should change?"
                           required></textarea>
                 <select class="form-select mb-2" name="recipientType">

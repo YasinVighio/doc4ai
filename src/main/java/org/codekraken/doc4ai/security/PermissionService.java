@@ -3,6 +3,7 @@ package org.codekraken.doc4ai.security;
 import java.util.List;
 import java.util.Optional;
 
+import org.codekraken.doc4ai.security.domain.ScopeType;
 import org.codekraken.doc4ai.security.dto.Scope;
 import org.codekraken.doc4ai.user.UserAccountService;
 import org.codekraken.doc4ai.user.dto.UserAccount;
@@ -30,6 +31,15 @@ public class PermissionService {
 
     private static final String WORKSPACE_OF_DOC_GROUP = "select workspace_id from doc_group where id = :id";
 
+    private static final String MEMBER_COUNT =
+            "select count(*) from workspace_member where workspace_id = :workspaceId and user_id = :userId";
+
+    private static final String CREATOR_COUNT =
+            "select count(*) from workspace where id = :workspaceId and created_by = :userId";
+
+    private static final String WORKSPACE_ENTITY = "WORKSPACE";
+    private static final String VIEW_ACTION = "VIEW";
+
     private final UserAccountService userAccounts;
     private final EntityManager entityManager;
 
@@ -40,8 +50,9 @@ public class PermissionService {
     }
 
     /**
-     * Scoped check. The narrowest level that has any grant for the user decides: doc group, else workspace,
-     * else global. Super User is always allowed.
+     * Scoped check. Inside a workspace or doc group the user must be a member of the workspace (the creator may
+     * always view it). Then the narrowest level that has any grant for the user decides: doc group, else
+     * workspace, else global. Super User is always allowed.
      */
     @Transactional(readOnly = true)
     public boolean isAllowed(String username, String entity, String action, Scope scope) {
@@ -60,7 +71,28 @@ public class PermissionService {
     }
 
     private boolean decide(long userId, String entity, String action, Scope scope) {
-        for (Scope level : levelsOf(scope)) {
+        if (ScopeType.GLOBAL == scope.type()) {
+            return decideAtLevels(userId, entity, action, List.of(scope));
+        }
+
+        Optional<Long> workspaceId = workspaceOf(scope);
+        if (workspaceId.isEmpty()) {
+            return false;
+        }
+
+        long workspace = workspaceId.get();
+        if (isCreatorViewing(userId, entity, action, scope, workspace)) {
+            return true;
+        }
+        if (!isMember(userId, workspace)) {
+            return false;
+        }
+
+        return decideAtLevels(userId, entity, action, levelsOf(scope, workspace));
+    }
+
+    private boolean decideAtLevels(long userId, String entity, String action, List<Scope> levels) {
+        for (Scope level : levels) {
             if (count(entityManager.createNativeQuery(SCOPE_GRANT_COUNT), userId, level) > 0) {
                 Query query = entityManager.createNativeQuery(PERMISSION_COUNT)
                         .setParameter("entity", entity)
@@ -71,14 +103,37 @@ public class PermissionService {
         return false;
     }
 
+    private boolean isCreatorViewing(long userId, String entity, String action, Scope scope, long workspaceId) {
+        boolean workspaceView = ScopeType.WORKSPACE == scope.type() && WORKSPACE_ENTITY.equals(entity)
+                && VIEW_ACTION.equals(action);
+        return workspaceView && countInWorkspace(CREATOR_COUNT, userId, workspaceId) > 0;
+    }
+
+    private boolean isMember(long userId, long workspaceId) {
+        return countInWorkspace(MEMBER_COUNT, userId, workspaceId) > 0;
+    }
+
+    private long countInWorkspace(String sql, long userId, long workspaceId) {
+        return ((Number) entityManager.createNativeQuery(sql)
+                .setParameter("workspaceId", workspaceId)
+                .setParameter("userId", userId)
+                .getSingleResult()).longValue();
+    }
+
+    private Optional<Long> workspaceOf(Scope scope) {
+        return switch (scope.type()) {
+            case GLOBAL -> Optional.empty();
+            case WORKSPACE -> Optional.of(scope.id());
+            case DOC_GROUP -> workspaceOfDocGroup(scope.id());
+        };
+    }
+
     /** From the narrowest level to the global one. */
-    private List<Scope> levelsOf(Scope scope) {
+    private static List<Scope> levelsOf(Scope scope, long workspaceId) {
         return switch (scope.type()) {
             case GLOBAL -> List.of(scope);
             case WORKSPACE -> List.of(scope, Scope.global());
-            case DOC_GROUP -> workspaceOfDocGroup(scope.id())
-                    .map(workspaceId -> List.of(scope, Scope.workspace(workspaceId), Scope.global()))
-                    .orElse(List.of(scope, Scope.global()));
+            case DOC_GROUP -> List.of(scope, Scope.workspace(workspaceId), Scope.global());
         };
     }
 

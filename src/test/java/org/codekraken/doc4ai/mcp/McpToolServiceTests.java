@@ -10,6 +10,8 @@ import java.util.Set;
 import org.codekraken.doc4ai.Phase3TestSupport;
 import org.codekraken.doc4ai.changerequest.domain.RecipientType;
 import org.codekraken.doc4ai.changerequest.dto.SubmitChangeRequest;
+import org.codekraken.doc4ai.docgroup.dto.DocGroupDto;
+import org.codekraken.doc4ai.docgroup.dto.DocGroupRequest;
 import org.codekraken.doc4ai.document.domain.DocumentStatus;
 import org.codekraken.doc4ai.document.dto.CreateDocumentRequest;
 import org.codekraken.doc4ai.document.dto.DocumentDto;
@@ -18,6 +20,7 @@ import org.codekraken.doc4ai.mcp.exception.McpToolException;
 import org.codekraken.doc4ai.security.dto.Scope;
 import org.codekraken.doc4ai.workspace.domain.PublishingMode;
 import org.codekraken.doc4ai.workspace.dto.WorkspaceDto;
+import org.codekraken.doc4ai.workspace.dto.WorkspaceRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,9 +28,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class McpToolServiceTests extends Phase3TestSupport {
 
-    private static final Set<String> EXPECTED_TOOLS = Set.of("create_doc", "fetch_doc", "update_doc", "list_doc",
-            "search_doc", "create_workspace", "fetch_workspace", "update_workspace", "list_workspace",
-            "create_doc_group", "fetch_doc_group", "update_doc_group", "list_doc_group");
+    private static final Set<String> EXPECTED_TOOLS = Set.of("create_doc", "fetch_doc", "update_doc", "search_doc",
+            "fetch_workspace", "fetch_doc_group");
 
     @Autowired
     private McpToolService tools;
@@ -60,7 +62,7 @@ class McpToolServiceTests extends Phase3TestSupport {
     // ---- P4-2
 
     @Test
-    @DisplayName("P4-2: exactly the thirteen specified tools exist and none can delete a workspace or doc group")
+    @DisplayName("P4-2: exactly the six specified tools exist and none can delete anything")
     void shouldRegisterExactlyTheSpecifiedTools() {
         assertThat(tools.toolNames()).containsExactlyInAnyOrderElementsOf(EXPECTED_TOOLS);
         assertThat(tools.toolNames()).noneMatch(name -> name.contains("delete"));
@@ -134,31 +136,68 @@ class McpToolServiceTests extends Phase3TestSupport {
     }
 
     @Test
-    @DisplayName("P4-3: workspace tools create for the Super User, deny a plain user and list only viewable ones")
-    void shouldApplyWorkspacePermissions_whenWorkspaceToolsCalled() {
-        Map<String, Object> created = tools.call(SU, "create_workspace", Map.of(
-                "name", "Agent WS", "description", "d", "publishingMode", "DIRECT"));
+    @DisplayName("P4-3: fetch_workspace finds by part of the name, lists all without a name, and shows only viewable ones")
+    void shouldFindViewableWorkspacesByName_whenFetchWorkspaceCalled() {
+        WorkspaceDto named = workspaceService.createWorkspace(SU, new WorkspaceRequest("Engineering Handbook", "d",
+                PublishingMode.DIRECT));
+        allow("reader", Scope.workspace(named.id()), "WORKSPACE", "VIEW");
 
-        assertThat(workspaceService.getWorkspace(SU, ((Number) created.get("id")).longValue()).name())
-                .isEqualTo("Agent WS");
-        assertThatThrownBy(() -> tools.call("outsider", "create_workspace", Map.of(
-                "name", "Nope", "description", "d", "publishingMode", "DIRECT")))
-                .isInstanceOf(McpToolException.class);
-        assertThat(items(tools.call("reader", "list_workspace", Map.of())))
+        assertThat(items(tools.call("reader", "fetch_workspace", Map.of("name", "handbook"))))
+                .extracting(w -> ((Number) w.get("id")).longValue()).containsExactly(named.id());
+        assertThat(items(tools.call("reader", "fetch_workspace", Map.of())))
                 .extracting(w -> ((Number) w.get("id")).longValue())
-                .containsExactly(openWs.id());
+                .containsExactlyInAnyOrder(openWs.id(), named.id());
+        assertThat(items(tools.call("outsider", "fetch_workspace", Map.of()))).isEmpty();
     }
 
     @Test
-    @DisplayName("P4-3: doc group tools create, fetch and list through the services")
-    void shouldCreateFetchAndListDocGroups_whenDocGroupToolsCalled() {
-        Map<String, Object> created = tools.call(SU, "create_doc_group", Map.of(
-                "workspaceId", openWs.id(), "name", "Team A", "description", "d"));
-        long id = ((Number) created.get("id")).longValue();
+    @DisplayName("P4-3: fetch_doc_group finds by part of the name and lists all without a name")
+    void shouldFindDocGroupsByName_whenFetchDocGroupCalled() {
+        docGroupService.createDocGroup(SU, openWs.id(), new DocGroupRequest("Team Alpha", "d", null));
+        docGroupService.createDocGroup(SU, openWs.id(), new DocGroupRequest("Team Beta", "d", null));
 
-        assertThat(tools.call(SU, "fetch_doc_group", Map.of("id", id)).get("name")).isEqualTo("Team A");
-        assertThat(items(tools.call(SU, "list_doc_group", Map.of("workspaceId", openWs.id()))))
-                .extracting(g -> g.get("name")).containsExactly("Team A");
+        assertThat(items(tools.call(SU, "fetch_doc_group", Map.of("name", "alp"))))
+                .extracting(g -> g.get("name")).containsExactly("Team Alpha");
+        assertThat(items(tools.call(SU, "fetch_doc_group", Map.of())))
+                .extracting(g -> g.get("name")).containsExactlyInAnyOrder("Team Alpha", "Team Beta");
+    }
+
+    @Test
+    @DisplayName("P4-3: fetch_doc without id lists accessible documents, optionally filtered by part of the title")
+    void shouldListDocumentsByTitle_whenFetchDocCalledWithoutId() {
+        DocumentDto guide = docWithTags("Coding Guide", openWs.id());
+        docWithTags("Release Notes", openWs.id());
+        docWithTags("Coding Guide Hidden", hiddenWs.id());
+
+        assertThat(items(tools.call("reader", "fetch_doc", Map.of("title", "guide"))))
+                .extracting(d -> ((Number) d.get("id")).longValue()).containsExactly(guide.id());
+        assertThat(items(tools.call("reader", "fetch_doc", Map.of()))).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("P4-3: update_doc changes only the given fields")
+    void shouldKeepOtherFields_whenUpdateDocGetsOnlyTitle() {
+        DocumentDto doc = docWithTags("Old", openWs.id(), "java");
+
+        tools.call("author", "update_doc", Map.of("id", doc.id(), "title", "New"));
+
+        DocumentDto stored = documentService.getDocument(SU, doc.id());
+        assertThat(stored.title()).isEqualTo("New");
+        assertThat(stored.content()).isEqualTo(ORIGINAL);
+        assertThat(stored.tags()).containsExactly("java");
+    }
+
+    @Test
+    @DisplayName("P4-3: update_doc moves a document into a doc group when a destination is given")
+    void shouldMoveDocument_whenUpdateDocGetsDestination() {
+        DocumentDto doc = docWithTags("Movable", openWs.id());
+        DocGroupDto group = docGroupService.createDocGroup(SU, openWs.id(), new DocGroupRequest("Target", "d", null));
+        allow("author", Scope.docGroup(group.id()), "DOCUMENT", "CREATE", "UPDATE", "VIEW");
+
+        tools.call("author", "update_doc", Map.of("id", doc.id(), "destinationType", "DOC_GROUP",
+                "destinationId", group.id()));
+
+        assertThat(documentService.getDocument(SU, doc.id()).destination().id()).isEqualTo(group.id());
     }
 
     // ---- P4-4
@@ -205,24 +244,16 @@ class McpToolServiceTests extends Phase3TestSupport {
     // ---- P4-5
 
     @Test
-    @DisplayName("P4-5: search_doc returns documents with all tags that the caller can access, and no others")
-    void shouldSearchByTagsOverAccessibleDocuments_whenSearchDocCalled() {
-        DocumentDto visible = docWithTags("Visible", openWs.id(), "java");
-        docWithTags("Hidden", hiddenWs.id(), "java");
-        docWithTags("Other tag", openWs.id(), "kotlin");
+    @DisplayName("P4-5: search_doc matches title, content or tags by part of the text, only among accessible documents")
+    void shouldSearchAccessibleDocuments_whenSearchDocCalled() {
+        DocumentDto byTitle = docWithTags("Spring Guide", openWs.id());
+        DocumentDto byTag = docWithTags("Unrelated", openWs.id(), "springboot");
+        docWithTags("Hidden spring", hiddenWs.id());
+        docWithTags("Other", openWs.id(), "kotlin");
 
-        List<Map<String, Object>> found = items(tools.call("reader", "search_doc", Map.of("tags", List.of("java"))));
+        List<Map<String, Object>> found = items(tools.call("reader", "search_doc", Map.of("query", "SPRING")));
 
-        assertThat(found).extracting(d -> ((Number) d.get("id")).longValue()).containsExactly(visible.id());
-    }
-
-    @Test
-    @DisplayName("P4-5: semantic search mode is refused with a clear message")
-    void shouldExplainSemanticSearchUnsupported_whenModeIsSemantic() {
-        assertThatThrownBy(() -> tools.call("reader", "search_doc", Map.of("tags", List.of("java"),
-                "mode", "semantic")))
-                .isInstanceOf(McpToolException.class)
-                .hasMessageMatching("(?is).*semantic.*")
-                .hasMessageMatching("(?is).*not supported.*");
+        assertThat(found).extracting(d -> ((Number) d.get("id")).longValue())
+                .containsExactlyInAnyOrder(byTitle.id(), byTag.id());
     }
 }

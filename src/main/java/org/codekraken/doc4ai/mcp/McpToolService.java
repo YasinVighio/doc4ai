@@ -2,13 +2,13 @@ package org.codekraken.doc4ai.mcp;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
 
 import org.codekraken.doc4ai.changerequest.ChangeRequestService;
 import org.codekraken.doc4ai.docgroup.DocGroupService;
-import org.codekraken.doc4ai.docgroup.dto.DocGroupRequest;
 import org.codekraken.doc4ai.document.DocumentSearchService;
 import org.codekraken.doc4ai.document.DocumentService;
 import org.codekraken.doc4ai.document.SuggestionService;
@@ -22,14 +22,12 @@ import org.codekraken.doc4ai.mcp.exception.McpToolException;
 import org.codekraken.doc4ai.mcp.util.ToolArguments;
 import org.codekraken.doc4ai.mcp.util.ToolResults;
 import org.codekraken.doc4ai.workspace.WorkspaceService;
-import org.codekraken.doc4ai.workspace.domain.PublishingMode;
-import org.codekraken.doc4ai.workspace.dto.WorkspaceRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 /**
  * The MCP tools. Each tool is a thin adapter over the same services the web layer uses, so permission and
- * workflow rules are identical. There is deliberately no tool that deletes a workspace or doc group.
+ * workflow rules are identical. Workspaces and doc groups are read-only here, and nothing can be deleted.
  */
 @Service
 public class McpToolService {
@@ -108,89 +106,75 @@ public class McpToolService {
     private void registerDocumentTools() {
         Map<String, String> content = Map.of("title", "string", "documentTypeId", "number", "content", "string",
                 "tags", "array");
+        Map<String, String> destination = Map.of("destinationType", "string", "destinationId", "number");
         register("create_doc", "Creates a document in a workspace, doc group, private group or private root",
-                merge(content, Map.of("destinationType", "string", "destinationId", "number")),
-                List.of("title", "documentTypeId", "destinationType"), (actor, args) -> ToolResults.document(
-                        documents.createDocument(actor, new CreateDocumentRequest(args.string("title"),
-                                args.number("documentTypeId"), args.optionalString("content"), args.strings("tags"),
-                                new DestinationRef(args.enumValue("destinationType", DestinationType.class),
-                                        args.optionalNumber("destinationId"))))));
-        register("fetch_doc", "Returns a document with its reviews, suggestions and change requests",
-                Map.of("id", "number"), List.of("id"), (actor, args) -> fetchDocument(actor, args.number("id")));
-        register("update_doc", "Updates a document through the normal update workflow",
-                merge(content, Map.of("id", "number")), List.of("id", "title", "documentTypeId"),
-                (actor, args) -> ToolResults.document(documents.updateDocument(actor, args.number("id"),
-                        new UpdateDocumentRequest(args.string("title"), args.number("documentTypeId"),
-                                args.optionalString("content"), args.strings("tags")))));
-        register("list_doc", "Lists documents of a destination, or all documents the caller can access",
-                Map.of("destinationType", "string", "destinationId", "number"), List.of(),
-                (actor, args) -> ToolResults.items(listDocuments(actor, args)));
-        register("search_doc", "Finds accessible documents that carry all the given tags",
-                Map.of("tags", "array", "mode", "string"), List.of("tags"), this::searchDocuments);
+                merge(content, destination), List.of("title", "documentTypeId", "destinationType"),
+                (actor, args) -> ToolResults.document(documents.createDocument(actor, new CreateDocumentRequest(
+                        args.string("title"), args.number("documentTypeId"), args.optionalString("content"),
+                        args.strings("tags"), destinationOf(args)))));
+        register("fetch_doc", "Returns one document with its reviews, suggestions and change requests when "
+                + "'id' is given; otherwise lists accessible documents whose title contains 'title', or all of them",
+                Map.of("id", "number", "title", "string"), List.of(), this::fetchDocuments);
+        register("update_doc", "Changes the given fields of a document (title, documentTypeId, content, tags) and "
+                + "moves it when destinationType/destinationId are given, e.g. to share a private document",
+                merge(merge(content, destination), Map.of("id", "number")), List.of("id"), this::updateDocument);
+        register("search_doc", "Finds accessible documents whose title, content or tags contain the query text",
+                Map.of("query", "string"), List.of("query"),
+                (actor, args) -> ToolResults.items(search.search(actor, args.string("query")).stream()
+                        .map(ToolResults::document).toList()));
     }
 
     private void registerWorkspaceTools() {
-        Map<String, String> fields = Map.of("name", "string", "description", "string", "publishingMode", "string");
-        register("create_workspace", "Creates a workspace", fields, List.of("name", "publishingMode"),
-                (actor, args) -> ToolResults.workspace(workspaces.createWorkspace(actor, workspaceRequest(args))));
-        register("fetch_workspace", "Returns a workspace", Map.of("id", "number"), List.of("id"),
-                (actor, args) -> ToolResults.workspace(workspaces.getWorkspace(actor, args.number("id"))));
-        register("update_workspace", "Updates a workspace", merge(fields, Map.of("id", "number")),
-                List.of("id", "name", "publishingMode"), (actor, args) -> ToolResults.workspace(
-                        workspaces.updateWorkspace(actor, args.number("id"), workspaceRequest(args))));
-        register("list_workspace", "Lists the workspaces the caller can view", Map.of(), List.of(),
-                (actor, args) -> ToolResults.items(workspaces.listWorkspaces(actor).stream()
-                        .map(ToolResults::workspace).toList()));
+        register("fetch_workspace", "Lists the workspaces the caller can view whose name contains 'name', or all "
+                + "of them when no name is given", Map.of("name", "string"), List.of(),
+                (actor, args) -> ToolResults.items(workspaces.findWorkspaces(actor, args.optionalString("name"))
+                        .stream().map(ToolResults::workspace).toList()));
     }
 
     private void registerDocGroupTools() {
-        Map<String, String> fields = Map.of("name", "string", "description", "string", "publishingMode", "string");
-        register("create_doc_group", "Creates a doc group in a workspace",
-                merge(fields, Map.of("workspaceId", "number")), List.of("workspaceId", "name"),
-                (actor, args) -> ToolResults.docGroup(docGroups.createDocGroup(actor, args.number("workspaceId"),
-                        docGroupRequest(args))));
-        register("fetch_doc_group", "Returns a doc group", Map.of("id", "number"), List.of("id"),
-                (actor, args) -> ToolResults.docGroup(docGroups.getDocGroup(actor, args.number("id"))));
-        register("update_doc_group", "Updates a doc group", merge(fields, Map.of("id", "number")),
-                List.of("id", "name"), (actor, args) -> ToolResults.docGroup(
-                        docGroups.updateDocGroup(actor, args.number("id"), docGroupRequest(args))));
-        register("list_doc_group", "Lists the doc groups of a workspace that the caller can view",
-                Map.of("workspaceId", "number"), List.of("workspaceId"),
-                (actor, args) -> ToolResults.items(docGroups.listDocGroups(actor, args.number("workspaceId"))
+        register("fetch_doc_group", "Lists the doc groups the caller can view whose name contains 'name', or all "
+                + "of them when no name is given", Map.of("name", "string"), List.of(),
+                (actor, args) -> ToolResults.items(docGroups.findDocGroups(actor, args.optionalString("name"))
                         .stream().map(ToolResults::docGroup).toList()));
     }
 
-    private Map<String, Object> fetchDocument(String actor, long id) {
-        DocumentDto document = documents.getDocument(actor, id);
-        return ToolResults.fullDocument(document, documents.listReviews(actor, id),
-                suggestions.listSuggestions(actor, id), changeRequests.list(actor, id));
-    }
-
-    private List<Map<String, Object>> listDocuments(String actor, ToolArguments args) {
-        DestinationType type = args.optionalEnum("destinationType", DestinationType.class);
-        List<DocumentDto> found = type == null ? documents.listAccessibleDocuments(actor)
-                : documents.listDocuments(actor, new DestinationRef(type, args.optionalNumber("destinationId")));
-        return found.stream().map(ToolResults::document).toList();
-    }
-
-    private Map<String, Object> searchDocuments(String actor, ToolArguments args) {
-        String mode = args.optionalString("mode");
-        if (mode != null && !"tags".equalsIgnoreCase(mode)) {
-            throw new McpToolException("Search mode '" + mode + "' is not supported; semantic search is not "
-                    + "supported, search by tags instead");
+    private Map<String, Object> fetchDocuments(String actor, ToolArguments args) {
+        if (args.has("id")) {
+            long id = args.number("id");
+            DocumentDto document = documents.getDocument(actor, id);
+            return ToolResults.fullDocument(document, documents.listReviews(actor, id),
+                    suggestions.listSuggestions(actor, id), changeRequests.list(actor, id));
         }
-        return ToolResults.items(search.searchByTags(actor, args.strings("tags")).stream()
-                .map(ToolResults::document).toList());
+        String title = args.optionalString("title");
+        String wanted = title == null ? "" : title.strip().toLowerCase(Locale.ROOT);
+        return ToolResults.items(documents.listAccessibleDocuments(actor).stream()
+                .filter(document -> document.title().toLowerCase(Locale.ROOT).contains(wanted))
+                .map(ToolResults::document)
+                .toList());
     }
 
-    private static WorkspaceRequest workspaceRequest(ToolArguments args) {
-        return new WorkspaceRequest(args.string("name"), args.optionalString("description"),
-                args.enumValue("publishingMode", PublishingMode.class));
+    private Map<String, Object> updateDocument(String actor, ToolArguments args) {
+        long id = args.number("id");
+        DocumentDto current = documents.getDocument(actor, id);
+        boolean changesContent = args.has("title") || args.has("documentTypeId") || args.has("content")
+                || args.has("tags");
+        DocumentDto result = current;
+        if (changesContent) {
+            result = documents.updateDocument(actor, id, new UpdateDocumentRequest(
+                    args.has("title") ? args.string("title") : current.title(),
+                    args.has("documentTypeId") ? args.number("documentTypeId") : current.documentTypeId(),
+                    args.has("content") ? args.string("content") : current.content(),
+                    args.has("tags") ? args.strings("tags") : current.tags()));
+        }
+        if (args.has("destinationType")) {
+            result = documents.moveDocument(actor, id, destinationOf(args));
+        }
+        return ToolResults.document(result);
     }
 
-    private static DocGroupRequest docGroupRequest(ToolArguments args) {
-        return new DocGroupRequest(args.string("name"), args.optionalString("description"),
-                args.optionalEnum("publishingMode", PublishingMode.class));
+    private static DestinationRef destinationOf(ToolArguments args) {
+        return new DestinationRef(args.enumValue("destinationType", DestinationType.class),
+                args.optionalNumber("destinationId"));
     }
 
     private void register(String name, String description, Map<String, String> arguments, List<String> required,

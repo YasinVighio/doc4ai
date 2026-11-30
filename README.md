@@ -12,7 +12,7 @@ Humans keep control over access, review, publication and change management; AI a
 - **Change requests**: submit, pool, reassign, complete
 - **Private documents/groups** with sharing into Workspaces and Document Groups
 - **Scoped permissions** (global / Workspace / Document Group)
-- **MCP server** (Streamable HTTP at `/mcp`, bearer-token auth, 13 tools)
+- **MCP server** (Streamable HTTP at `/mcp`, bearer-token auth, 6 tools: create_doc, fetch_doc, update_doc, search_doc, fetch_workspace, fetch_doc_group)
 - **Search**: tag-based (semantic search with pgvector is still planned)
 - **Export**: ZIP (`metadata.json` + `content.md`) or content-only `.md`
 - **Web UI** (Thymeleaf, dark theme) and Super User **Admin Panel**, plus a REST API under `/api/**`

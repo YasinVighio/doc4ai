@@ -3,6 +3,7 @@ package org.codekraken.doc4ai.web.page;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -91,6 +92,24 @@ class ManagementPageController {
         return WORKSPACE_REDIRECT + id;
     }
 
+    @PostMapping("/workspaces/{id}/members")
+    String addWorkspaceMember(Authentication user, @PathVariable long id,
+            @RequestParam(required = false) Long userId, RedirectAttributes redirect) {
+        if (Objects.isNull(userId)) {
+            redirect.addFlashAttribute(FLASH_ERROR, "Choose a user from the suggestions");
+            return WORKSPACE_REDIRECT + id;
+        }
+
+        workspaceService.addMember(user.getName(), id, userId);
+        return WORKSPACE_REDIRECT + id;
+    }
+
+    @PostMapping("/workspaces/{id}/members/{userId}/delete")
+    String removeWorkspaceMember(Authentication user, @PathVariable long id, @PathVariable long userId) {
+        workspaceService.removeMember(user.getName(), id, userId);
+        return WORKSPACE_REDIRECT + id;
+    }
+
     // ---- doc groups
 
     @GetMapping("/workspaces/{workspaceId}/doc-groups/new")
@@ -143,7 +162,11 @@ class ManagementPageController {
 
     @GetMapping("/document-types")
     String documentTypes(Authentication user, Model model) {
-        model.addAttribute("types", documentTypeService.listDocumentTypes(user.getName()));
+        String username = user.getName();
+        model.addAttribute("types", documentTypeService.listDocumentTypes(username));
+        model.addAttribute("canCreateType", isTypeActionAllowed(username, "CREATE"));
+        model.addAttribute("canUpdateType", isTypeActionAllowed(username, "UPDATE"));
+        model.addAttribute("canDeleteType", isTypeActionAllowed(username, "DELETE"));
         return "document-types";
     }
 
@@ -212,5 +235,9 @@ class ManagementPageController {
         model.addAttribute("documents",
                 wanted.isEmpty() ? List.of() : searchService.searchByTags(user.getName(), wanted));
         return "search";
+    }
+
+    private boolean isTypeActionAllowed(String username, String action) {
+        return permissionService.isAllowed(username, "DOCUMENT_TYPE", action);
     }
 }

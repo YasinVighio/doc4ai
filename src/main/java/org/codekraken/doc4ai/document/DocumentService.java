@@ -16,6 +16,7 @@ import org.codekraken.doc4ai.document.domain.ReviewDecision;
 import org.codekraken.doc4ai.document.dto.CreateDocumentRequest;
 import org.codekraken.doc4ai.document.dto.DestinationRef;
 import org.codekraken.doc4ai.document.dto.DocumentDto;
+import org.codekraken.doc4ai.document.dto.DocumentRights;
 import org.codekraken.doc4ai.document.dto.ReviewDto;
 import org.codekraken.doc4ai.document.dto.UpdateDocumentRequest;
 import org.codekraken.doc4ai.document.dto.VersionDto;
@@ -89,6 +90,29 @@ public class DocumentService {
     public Optional<DocumentDto> findDocument(String actor, long id) {
         Actor user = support.actor(actor);
         return documents.findById(id).filter(document -> support.canView(user, document)).map(support::toDto);
+    }
+
+    /** Mirrors the permission checks of the document actions, without their state checks. */
+    @Transactional(readOnly = true)
+    public DocumentRights rightsOf(String actor, long id) {
+        Actor user = support.actor(actor);
+        Document document = support.requireVisible(user, id);
+        if (DocumentStatus.PRIVATE == document.getStatus()) {
+            return DocumentRights.forPrivateOwner();
+        }
+
+        Scope scope = support.scopeOf(document);
+        boolean canUpdate = support.isAllowed(user, "UPDATE", scope);
+        boolean canEdit = DocumentStatus.REJECTED != document.getStatus()
+                && (canUpdate || support.isOwnPendingOrRejected(user, document));
+
+        return new DocumentRights(canEdit, canUpdate,
+                support.isAllowed(user, "APPROVE", scope),
+                support.isAllowed(user, "REJECT", scope),
+                support.isAllowed(user, "ADD_SUGGESTION", scope),
+                support.isAllowed(user, "SUBMIT_CHANGE_REQUEST", scope),
+                support.isAllowed(user, "ASSIGN_CHANGE_REQUEST", scope),
+                canUpdate);
     }
 
     @Transactional(readOnly = true)

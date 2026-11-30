@@ -1,7 +1,14 @@
 package org.codekraken.doc4ai.workspace.domain;
 
+import java.util.HashSet;
+import java.util.Set;
+
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -40,9 +47,19 @@ public class Workspace extends org.codekraken.doc4ai.common.IdentifiedEntity {
     @Column(name = "publishing_mode", nullable = false)
     private PublishingMode publishingMode;
 
-    public Workspace(String name, String description, PublishingMode publishingMode) {
+    @Column(name = "created_by", updatable = false)
+    private Long createdBy;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "workspace_member", joinColumns = @JoinColumn(name = "workspace_id"))
+    @Column(name = "user_id")
+    private Set<Long> memberIds = new HashSet<>();
+
+    public Workspace(String name, String description, PublishingMode publishingMode, long createdBy) {
         this.name = name;
         this.description = description;
         this.publishingMode = publishingMode;
+        this.createdBy = createdBy;
+        this.memberIds.add(createdBy);
     }
 }

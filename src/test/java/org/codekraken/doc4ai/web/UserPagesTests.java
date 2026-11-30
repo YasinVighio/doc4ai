@@ -212,6 +212,7 @@ class UserPagesTests extends WebTestSupport {
     @DisplayName("P4-26: the document page wires the user autocomplete widget to /api/users/search")
     void shouldWireUserAutocomplete_onDocumentPage() throws Exception {
         DocumentDto doc = docWith("With widget", "x");
+        allow("alice", Scope.workspace(ws.id()), "DOCUMENT", "SUBMIT_CHANGE_REQUEST");
 
         assertThat(html("/documents/" + doc.id())).contains("/api/users/search");
     }

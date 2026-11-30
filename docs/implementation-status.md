@@ -13,7 +13,7 @@
 | Sharing private documents/groups into Workspaces and Document Groups | Done |
 | Audit entries for phase 2 actions | Done |
 | MCP tokens and revoke hooks on user deactivate/delete | Done (service layer) |
-| MCP server: Spring AI MCP starter (spring-ai-starter-mcp-server-webmvc 2.1.0, streamable HTTP at /mcp), bearer token, CSRF-exempt, stateless; 13 tools over existing services via McpToolConfig | Done |
+| MCP server: Spring AI MCP starter (spring-ai-starter-mcp-server-webmvc 2.1.0, streamable HTTP at /mcp), bearer token, CSRF-exempt, stateless; 6 tools (create/fetch/update/search doc, fetch workspace, fetch doc group) over existing services via McpToolConfig | Done |
 | Search: tag-based | Done (service layer) |
 | Search: semantic (pgvector) | Remaining |
 | Export (ZIP with metadata.json + content.md, content-only .md) | Done (service layer) |

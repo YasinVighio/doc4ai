@@ -51,7 +51,7 @@ class IdentifiedEntityTests {
     @Test
     @DisplayName("Entities of different types are never equal, and a natural key counts as the id")
     void shouldNotBeEqual_whenDifferentTypes() {
-        Workspace workspace = new Workspace("Docs", null, PublishingMode.DIRECT);
+        Workspace workspace = new Workspace("Docs", null, PublishingMode.DIRECT, 1L);
         ReflectionTestUtils.setField(workspace, "id", 1L);
 
         assertThat(workspace).isNotEqualTo(notification(1L, "x")).isNotEqualTo(null);

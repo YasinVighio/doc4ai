@@ -66,6 +66,7 @@ class DocumentPageController {
     String view(Authentication user, @PathVariable long id, Model model) {
         String username = user.getName();
         model.addAttribute("document", documentService.getDocument(username, id));
+        model.addAttribute("rights", documentService.rightsOf(username, id));
         model.addAttribute("versions", documentService.listVersions(username, id));
         model.addAttribute("reviews", documentService.listReviews(username, id));
         model.addAttribute("suggestions", suggestionService.listSuggestions(username, id));

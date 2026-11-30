@@ -16,6 +16,10 @@ public final class ToolArguments {
         this.values = values == null ? Map.of() : values;
     }
 
+    public boolean has(String name) {
+        return values.get(name) != null;
+    }
+
     public String string(String name) {
         Object value = values.get(name);
         if (!(value instanceof String text)) {

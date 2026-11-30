@@ -4,32 +4,84 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="container py-4">
+    <div th:replace="~{fragments/layout :: flash}"></div>
     <h1 class="h3 mb-3">Groups and permissions</h1>
 
-    <div class="card mb-3" th:each="group : ${groups}">
+    <div class="card mb-4" th:each="group : ${groups}">
+        <div class="card-header">
+            <h2 class="h5 mb-0" th:text="${group.name}">Group</h2>
+        </div>
         <div class="card-body">
-            <h2 class="h5" th:text="${group.name}">Group</h2>
-            <p class="mb-1"><strong>Members:</strong>
-                <span th:text="${#lists.isEmpty(group.memberNames)} ? 'none' : ${#strings.listJoin(group.memberNames, ', ')}">none</span>
-            </p>
-            <p class="mb-3"><strong>Permissions:</strong>
-                <span th:text="${#lists.isEmpty(group.permissions)} ? 'none' : ${#strings.listJoin(group.permissions, ', ')}">none</span>
-            </p>
-            <form class="row g-2 mb-2" th:action="@{/admin/groups/{id}/members(id=${group.id})}" method="post">
-                <div class="col-md-6">
-                    <select class="form-select form-select-sm" name="userId" required>
-                        <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">user</option>
-                    </select>
-                </div>
-                <div class="col-md-6"><button type="submit" class="btn btn-outline-primary btn-sm">Add member</button></div>
-            </form>
-            <form class="row g-2" th:action="@{/admin/groups/{id}/permissions(id=${group.id})}" method="post">
-                <div class="col-md-4"><input class="form-control form-control-sm" type="text" name="entity"
-                                             placeholder="Entity, e.g. WORKSPACE" required></div>
-                <div class="col-md-4"><input class="form-control form-control-sm" type="text" name="action"
-                                             placeholder="Action, e.g. CREATE" required></div>
-                <div class="col-md-4"><button type="submit" class="btn btn-outline-primary btn-sm">Grant permission</button></div>
-            </form>
+            <div class="row g-4">
+                <section class="col-lg-5">
+                    <h3 class="h6">Members
+                        <span class="badge bg-secondary" th:text="${#lists.size(group.members)}">0</span>
+                    </h3>
+                    <p class="text-muted small" th:if="${#lists.isEmpty(group.members)}">No members.</p>
+                    <ul class="list-group mb-2" th:unless="${#lists.isEmpty(group.members)}">
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            th:each="member : ${group.members}">
+                            <span>
+                                <span th:text="${member.username}">user</span>
+                                <span class="text-muted small" th:text="${member.name}">Name</span>
+                            </span>
+                            <form method="post"
+                                  th:action="@{/admin/groups/{id}/members/{userId}/delete(id=${group.id},userId=${member.id})}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                            </form>
+                        </li>
+                    </ul>
+                    <form class="d-flex gap-2" th:action="@{/admin/groups/{id}/members(id=${group.id})}" method="post">
+                        <div class="position-relative flex-grow-1">
+                            <input class="form-control form-control-sm" type="text" autocomplete="off"
+                                   placeholder="Find a user by name or username"
+                                   data-user-search="/api/users/search"
+                                   th:id="${'groupMemberSearch' + group.id}"
+                                   th:attr="data-user-target='#groupMemberId' + ${group.id}">
+                            <input type="hidden" name="userId" th:id="${'groupMemberId' + group.id}">
+                        </div>
+                        <div><button type="submit" class="btn btn-outline-primary btn-sm">Add member</button></div>
+                    </form>
+                </section>
+
+                <section class="col-lg-7">
+                    <h3 class="h6">Assigned permissions
+                        <span class="badge bg-secondary" th:text="${group.permissionCount}">0</span>
+                    </h3>
+                    <p class="text-muted small" th:if="${group.permissionCount == 0}">No permissions assigned.</p>
+                    <table class="table table-sm mb-2" th:unless="${group.permissionCount == 0}">
+                        <tbody>
+                        <tr th:each="entry : ${group.permissionsByEntity}">
+                            <th class="small text-nowrap" scope="row" th:text="${entry.key}">ENTITY</th>
+                            <td>
+                                <span class="badge bg-primary me-1" th:each="label : ${entry.value}"
+                                      th:text="${label}">ACTION</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <details>
+                        <summary class="small">Edit global permissions</summary>
+                        <form class="mt-2" th:action="@{/admin/groups/{id}/permissions(id=${group.id})}" method="post">
+                            <div class="mb-2" th:each="entry : ${catalog}">
+                                <strong class="small" th:text="${entry.key}">ENTITY</strong>
+                                <div>
+                                    <div class="form-check form-check-inline" th:each="action : ${entry.value}">
+                                        <input class="form-check-input" type="checkbox" name="permission"
+                                               th:id="|perm-${group.id}-${entry.key}-${action}|"
+                                               th:value="|${entry.key}:${action}|"
+                                               th:checked="${group.globalPermissions.contains(entry.key + ':' + action)}">
+                                        <label class="form-check-label small"
+                                               th:for="|perm-${group.id}-${entry.key}-${action}|"
+                                               th:text="${action}">ACTION</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Save permissions</button>
+                        </form>
+                    </details>
+                </section>
+            </div>
         </div>
     </div>
 

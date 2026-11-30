@@ -73,6 +73,7 @@ public abstract class Phase2TestSupport extends FoundationTestSupport {
         for (String action : actions) {
             groupService.grantPermission(SU, groupIdByUser.get(username), scope, entity, action);
         }
+        joinAllWorkspaces();
         return new UserSummary(userIdByName.get(username), "Name of " + username, username, true, false);
         // id is the real persisted id; other fields are descriptive only
     }
@@ -91,7 +92,10 @@ public abstract class Phase2TestSupport extends FoundationTestSupport {
     }
 
     protected WorkspaceDto workspace(PublishingMode mode) {
-        return workspaceService.createWorkspace(SU, new WorkspaceRequest("Workspace " + mode, "desc", mode));
+        WorkspaceDto created = workspaceService.createWorkspace(SU,
+                new WorkspaceRequest("Workspace " + mode, "desc", mode));
+        joinAllWorkspaces();
+        return created;
     }
 
     protected DocGroupDto docGroup(long workspaceId, String name, PublishingMode modeOrNull) {

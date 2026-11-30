@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-workspace-members
+      author: doc4ai
+      changes:
+        - addColumn:
+            tableName: workspace
+            columns:
+              - column:
+                  name: created_by
+                  type: bigint
+        - addForeignKeyConstraint:
+            baseTableName: workspace
+            baseColumnNames: created_by
+            constraintName: fk_workspace_created_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - createTable:
+            tableName: workspace_member
+            columns:
+              - column:
+                  name: workspace_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_workspace_member_workspace
+                    references: workspace(id)
+                    deleteCascade: true
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_workspace_member_user
+                    references: app_user(id)
+                    deleteCascade: true
+        - addPrimaryKey:
+            tableName: workspace_member
+            columnNames: workspace_id, user_id
+            constraintName: pk_workspace_member

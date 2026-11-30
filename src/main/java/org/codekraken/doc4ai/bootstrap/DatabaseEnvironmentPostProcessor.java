@@ -14,8 +14,9 @@ import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.Profiles;
 
 /**
- * Outside the {@code prod} profile: derives the datasource settings from {@code doc4ai.database.*}, unless
- * {@code spring.datasource.url} is configured directly or no {@code doc4ai.database.*} is set.
+ * Outside the {@code prod} profile: derives the datasource settings from {@code doc4ai.database.*} and creates the
+ * database when absent (never recreating an existing one), unless {@code spring.datasource.url} is configured
+ * directly or no {@code doc4ai.database.*} is set.
  */
 public class DatabaseEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
@@ -24,6 +25,16 @@ public class DatabaseEnvironmentPostProcessor implements EnvironmentPostProcesso
     private static final String NAME = "doc4ai.database.name";
     private static final String USERNAME = "doc4ai.database.username";
     private static final String PASSWORD = "doc4ai.database.password";
+
+    private final DatabaseProvisioner provisioner;
+
+    public DatabaseEnvironmentPostProcessor() {
+        this(new JdbcDatabaseProvisioner());
+    }
+
+    DatabaseEnvironmentPostProcessor(DatabaseProvisioner provisioner) {
+        this.provisioner = provisioner;
+    }
 
     @Override
     public int getOrder() {
@@ -38,6 +49,7 @@ public class DatabaseEnvironmentPostProcessor implements EnvironmentPostProcesso
         }
         DatabaseSettings settings = new DatabaseSettings(vendor(environment), serverAddress(environment), name(environment),
                 environment.getProperty(USERNAME, ""), environment.getProperty(PASSWORD, ""));
+        provisioner.ensureDatabaseExists(settings);
         environment.getPropertySources().addFirst(new MapPropertySource("devDatabaseSettings", Map.of(
                 "spring.datasource.url", settings.jdbcUrl(),
                 "spring.datasource.driver-class-name", settings.vendor().driverClassName(),

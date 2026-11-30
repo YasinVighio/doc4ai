@@ -5,6 +5,8 @@ import org.codekraken.doc4ai.document.DocumentService;
 import org.codekraken.doc4ai.document.domain.DestinationType;
 import org.codekraken.doc4ai.document.dto.DestinationRef;
 import org.codekraken.doc4ai.privategroup.PrivateGroupService;
+import org.codekraken.doc4ai.security.PermissionService;
+import org.codekraken.doc4ai.security.dto.Scope;
 import org.codekraken.doc4ai.workspace.WorkspaceService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -23,6 +25,7 @@ class BrowsePageController {
     private final DocGroupService docGroupService;
     private final DocumentService documentService;
     private final PrivateGroupService privateGroupService;
+    private final PermissionService permissionService;
 
     @GetMapping("/")
     String home(Authentication user, Model model) {
@@ -32,18 +35,27 @@ class BrowsePageController {
 
     @GetMapping("/workspaces/{id}")
     String workspace(Authentication user, @PathVariable long id, Model model) {
-        model.addAttribute("workspace", workspaceService.getWorkspace(user.getName(), id));
-        model.addAttribute("docGroups", docGroupService.listDocGroups(user.getName(), id));
+        String username = user.getName();
+        Scope scope = Scope.workspace(id);
+        model.addAttribute("workspace", workspaceService.getWorkspace(username, id));
+        model.addAttribute("docGroups", docGroupService.listDocGroups(username, id));
         model.addAttribute("documents",
-                documentService.listDocuments(user.getName(), new DestinationRef(DestinationType.WORKSPACE, id)));
+                documentService.listDocuments(username, new DestinationRef(DestinationType.WORKSPACE, id)));
+        model.addAttribute("members", workspaceService.listMembers(username, id));
+        model.addAttribute("canUpdateWorkspace", permissionService.isAllowed(username, "WORKSPACE", "UPDATE", scope));
+        model.addAttribute("canCreateDocGroup", permissionService.isAllowed(username, "DOC_GROUP", "CREATE", scope));
         return "workspace";
     }
 
     @GetMapping("/doc-groups/{id}")
     String docGroup(Authentication user, @PathVariable long id, Model model) {
-        model.addAttribute("docGroup", docGroupService.getDocGroup(user.getName(), id));
+        String username = user.getName();
+        Scope scope = Scope.docGroup(id);
+        model.addAttribute("docGroup", docGroupService.getDocGroup(username, id));
         model.addAttribute("documents",
-                documentService.listDocuments(user.getName(), new DestinationRef(DestinationType.DOC_GROUP, id)));
+                documentService.listDocuments(username, new DestinationRef(DestinationType.DOC_GROUP, id)));
+        model.addAttribute("canUpdateDocGroup", permissionService.isAllowed(username, "DOC_GROUP", "UPDATE", scope));
+        model.addAttribute("canDeleteDocGroup", permissionService.isAllowed(username, "DOC_GROUP", "DELETE", scope));
         return "doc-group";
     }
 

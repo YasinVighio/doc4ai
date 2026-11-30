@@ -29,13 +29,13 @@ Steps:
 5. Repeat with `T-ok`.
 Expected result: Steps 1-4: HTTP 401, no tool list in the body. Step 5: HTTP 200 with a list of tools.
 
-## TC-002 - Tool list is exactly the 13 allowed tools
+## TC-002 - Tool list is exactly the 6 allowed tools
 Outcome: P4-2 | Type: Regression | Priority: High
 Preconditions: `T-ok` available.
 Steps:
 1. Send `tools/list` with `T-ok`.
 2. Write down every tool name.
-Expected result: Exactly: create_doc, fetch_doc, update_doc, list_doc, search_doc, create_workspace, fetch_workspace, update_workspace, list_workspace, create_doc_group, fetch_doc_group, update_doc_group, list_doc_group. No tool whose name contains "delete".
+Expected result: Exactly: create_doc, fetch_doc, update_doc, search_doc, fetch_workspace, fetch_doc_group. No tool whose name contains "delete".
 4. Send `tools/call` with `"name":"delete_workspace"` and empty arguments.
 Expected (step 4): the answer is an error with text "Unknown tool"; nothing is deleted.
 
@@ -44,9 +44,9 @@ Outcome: P4-3 | Type: Positive | Priority: High
 Preconditions: `alice` has a token `T-alice` and may create documents in `WS-Direct`.
 Steps:
 1. With `T-alice` call `create_doc` with arguments `{"title":"MCP Doc","documentTypeId":TYPE_ID,"content":"# Hello","tags":["mcp","phase4"],"destinationType":"WORKSPACE","destinationId":WS_DIRECT_ID}`.
-2. Call `list_workspace`.
-3. Call `fetch_workspace` with the id of `WS-Direct`.
-4. Call `create_doc_group` with `{"workspaceId":WS_DIRECT_ID,"name":"MCP Group"}` and then `list_doc_group` with `{"workspaceId":WS_DIRECT_ID}`.
+2. Call `fetch_workspace` with no arguments, then with part of the name of `WS-Direct`.
+3. Call `fetch_doc_group` with no arguments, then with part of a doc group name.
+4. Call `search_doc` with `{"query":"hello"}`.
 5. Open `http://localhost:8080/` as `alice` in a browser and open the workspace.
 Expected result: Calls return `"isError":false` with the new data. The document author shown in the browser (document page, "by ...") is `alice`. `MCP Doc` appears in the workspace page.
 
