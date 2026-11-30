@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 
@@ -46,36 +45,54 @@ class ProdBootstrapNoConsoleTests {
     }
 
     private ProdBootstrap bootstrapWithoutConsole() {
-        return new ProdBootstrap(new StdConsoleInput(), settings -> { }, userService);
+        return new ProdBootstrap(new StdConsoleInput(), settings -> { }, settings -> { }, userService);
     }
 
     @Test
-    @DisplayName("P4-12: missing database values without a console fail fast and name the missing variable")
-    void shouldFailWithClearMessage_whenDatabaseValuesMissingAndNoConsole() {
+    @DisplayName("OUT-16: missing vendor without a console fails fast and names DB_VENDOR")
+    void shouldNameVendorVariable_whenNothingSetAndNoConsole() {
         assertThatThrownBy(() -> assertTimeoutPreemptively(NO_HANG, () -> bootstrapWithoutConsole().run(Map.of())))
                 .isInstanceOf(BootstrapException.class)
-                .hasMessageContaining("POSTGRES_DB_URL");
+                .hasMessageContaining("DB_VENDOR");
     }
 
     @Test
-    @DisplayName("P4-12: only the password missing without a console names that variable and leaks no value")
+    @DisplayName("OUT-16: only the password missing without a console names DB_PWD")
     void shouldNamePasswordVariable_whenOnlyPasswordMissingAndNoConsole() {
         Map<String, String> env = Map.of(
-                "POSTGRES_DB_URL", "jdbc:postgresql://db/doc4ai",
-                "POSTGRES_DB_USER", "app");
+                "DB_VENDOR", "postgres",
+                "DB_URL", "db:3306",
+                "DB_NAME", "doc4ai",
+                "DB_USER", "app");
 
         assertThatThrownBy(() -> assertTimeoutPreemptively(NO_HANG, () -> bootstrapWithoutConsole().run(env)))
                 .isInstanceOf(BootstrapException.class)
-                .hasMessageContaining("POSTGRES_DB_PWD");
+                .hasMessageContaining("DB_PWD");
     }
 
     @Test
-    @DisplayName("P4-12: missing Super User input without a console fails with a message naming the Super User")
+    @DisplayName("OUT-21: only DB_NAME missing without a console names DB_NAME")
+    void shouldNameDatabaseNameVariable_whenOnlyNameMissingAndNoConsole() {
+        Map<String, String> env = Map.of(
+                "DB_VENDOR", "postgres",
+                "DB_URL", "db:5432",
+                "DB_USER", "app",
+                "DB_PWD", DB_PASSWORD);
+
+        assertThatThrownBy(() -> assertTimeoutPreemptively(NO_HANG, () -> bootstrapWithoutConsole().run(env)))
+                .isInstanceOf(BootstrapException.class)
+                .hasMessageContaining("DB_NAME");
+    }
+
+    @Test
+    @DisplayName("OUT-16: missing Super User input without a console fails with a message naming the Super User")
     void shouldFailWithClearMessage_whenSuperUserCannotBePromptedAndNoConsole() {
         Map<String, String> env = Map.of(
-                "POSTGRES_DB_URL", "jdbc:postgresql://db/doc4ai",
-                "POSTGRES_DB_USER", "app",
-                "POSTGRES_DB_PWD", DB_PASSWORD);
+                "DB_VENDOR", "mysql",
+                "DB_URL", "db:3306",
+                "DB_NAME", "doc4ai",
+                "DB_USER", "app",
+                "DB_PWD", DB_PASSWORD);
 
         assertThatThrownBy(() -> assertTimeoutPreemptively(NO_HANG, () -> bootstrapWithoutConsole().run(env)))
                 .isInstanceOf(BootstrapException.class)
@@ -84,7 +101,26 @@ class ProdBootstrapNoConsoleTests {
     }
 
     @Test
-    @DisplayName("P4-12: a failed bootstrap creates no Super User")
+    @DisplayName("OUT-16: reset question without a console fails clearly and leaves the existing Super User intact")
+    void shouldFailAndKeepSuperUser_whenResetQuestionCannotBeAsked() {
+        userService.ensureSuperUser("root", "RootPassw0rd!");
+        Map<String, String> env = Map.of(
+                "DB_VENDOR", "mysql",
+                "DB_URL", "db:3306",
+                "DB_NAME", "doc4ai",
+                "DB_USER", "app",
+                "DB_PWD", DB_PASSWORD);
+
+        assertThatThrownBy(() -> assertTimeoutPreemptively(NO_HANG, () -> bootstrapWithoutConsole().run(env)))
+                .isInstanceOf(BootstrapException.class)
+                .hasMessageContaining("Super User");
+
+        assertThat(userService.searchUsers("root")).hasSize(1);
+        assertThat(userService.superUserExists()).isTrue();
+    }
+
+    @Test
+    @DisplayName("OUT-16: a failed bootstrap creates no Super User")
     void shouldCreateNoSuperUser_whenBootstrapFailsWithoutConsole() {
         assertThatThrownBy(() -> assertTimeoutPreemptively(NO_HANG, () -> bootstrapWithoutConsole().run(Map.of())))
                 .isInstanceOf(BootstrapException.class);

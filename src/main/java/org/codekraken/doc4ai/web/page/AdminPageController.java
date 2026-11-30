@@ -110,9 +110,10 @@ class AdminPageController {
 
     @PostMapping("/admin/settings")
     String updateSettings(Authentication user, @RequestParam String dateFormat,
-            @RequestParam int rejectedRetentionDays, @RequestParam(defaultValue = "false") boolean cleanupEnabled) {
+            @RequestParam int rejectedRetentionDays, @RequestParam(defaultValue = "false") boolean cleanupEnabled,
+            @RequestParam String logLevel) {
         settingsService.updateSettings(user.getName(),
-                new AppSettingsDto(dateFormat, rejectedRetentionDays, cleanupEnabled));
+                new AppSettingsDto(dateFormat, rejectedRetentionDays, cleanupEnabled, logLevel));
         return "redirect:/admin/settings";
     }
 

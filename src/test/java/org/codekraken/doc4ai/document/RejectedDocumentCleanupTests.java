@@ -54,7 +54,7 @@ class RejectedDocumentCleanupTests extends Phase3TestSupport {
     }
 
     private void configure(int retentionDays, boolean enabled) {
-        settingsService.updateSettings(SU, new AppSettingsDto("yyyy-MM-dd HH:mm", retentionDays, enabled));
+        settingsService.updateSettings(SU, new AppSettingsDto("yyyy-MM-dd HH:mm", retentionDays, enabled, "INFO"));
     }
 
     private DocumentDto rejected(String title, RejectionDisposition disposition, Duration age) {

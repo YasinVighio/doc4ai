@@ -2,6 +2,7 @@ databaseChangeLog:
   - changeSet:
       id: 004-scoped-group-permission
       author: doc4ai
+      dbms: '!mysql'
       changes:
         - addColumn:
             tableName: group_permission
@@ -26,6 +27,45 @@ databaseChangeLog:
             tableName: group_permission
             columnNames: group_id, entity, action, scope_type, scope_id
             constraintName: pk_group_permission
+
+  - changeSet:
+      id: 004-scoped-group-permission-mysql
+      author: doc4ai
+      dbms: mysql
+      comment: MySQL cannot drop the primary key while a foreign key on group_id relies on it, so the key is dropped around the change
+      changes:
+        - addColumn:
+            tableName: group_permission
+            columns:
+              - column:
+                  name: scope_type
+                  type: varchar(20)
+                  defaultValue: GLOBAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scope_id
+                  type: bigint
+                  defaultValueNumeric: 0
+                  remarks: 0 for GLOBAL scope
+                  constraints:
+                    nullable: false
+        - dropForeignKeyConstraint:
+            baseTableName: group_permission
+            constraintName: fk_group_permission_group
+        - dropPrimaryKey:
+            tableName: group_permission
+        - addPrimaryKey:
+            tableName: group_permission
+            columnNames: group_id, entity, action, scope_type, scope_id
+            constraintName: pk_group_permission
+        - addForeignKeyConstraint:
+            baseTableName: group_permission
+            baseColumnNames: group_id
+            constraintName: fk_group_permission_group
+            referencedTableName: user_group
+            referencedColumnNames: id
+            onDelete: CASCADE
 
   - changeSet:
       id: 005-workspace-structure

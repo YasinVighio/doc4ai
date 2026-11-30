@@ -137,6 +137,29 @@ public class UserService {
                 "Super User bootstrap");
     }
 
+    @Transactional(readOnly = true)
+    public boolean superUserExists() {
+        return repository.findFirstBySuperUserTrue().isPresent();
+    }
+
+    /** Replaces username and password of the existing Super User. Used by bootstrap only. */
+    @Transactional
+    public void resetSuperUser(String newUsername, String newPassword) {
+        AppUser superUser = repository.findFirstBySuperUserTrue()
+                .orElseThrow(() -> new IllegalStateException("No Super User exists"));
+        String key = keyOf(newUsername);
+        if (!key.equals(superUser.getUsernameKey()) && repository.existsByUsernameKey(key)) {
+            throw new DuplicateUsernameException(newUsername);
+        }
+        superUser.changeUsername(newUsername.strip(), key);
+        superUser.setName(newUsername.strip());
+        superUser.setPasswordHash(passwordEncoder.encode(newPassword));
+        superUser.setActive(true);
+        repository.flush();
+        auditService.record("system", "USER_PASSWORD_RESET", TARGET_TYPE, String.valueOf(superUser.getId()),
+                "Super User bootstrap reset");
+    }
+
     private AppUser insert(String name, String username, String rawPassword, boolean superUser) {
         String key = keyOf(username);
         if (repository.existsByUsernameKey(key)) {

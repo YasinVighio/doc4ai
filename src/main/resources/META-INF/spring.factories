@@ -1,1 +1,2 @@
-org.springframework.boot.EnvironmentPostProcessor=org.codekraken.doc4ai.bootstrap.ProdDatabaseEnvironmentPostProcessor
+org.springframework.boot.EnvironmentPostProcessor=org.codekraken.doc4ai.bootstrap.ProdDatabaseEnvironmentPostProcessor,\
+org.codekraken.doc4ai.bootstrap.DatabaseEnvironmentPostProcessor

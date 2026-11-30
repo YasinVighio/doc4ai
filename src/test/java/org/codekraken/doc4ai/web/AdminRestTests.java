@@ -9,12 +9,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.codekraken.doc4ai.settings.SettingsService;
 import org.codekraken.doc4ai.user.dto.UserSummary;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.test.web.servlet.MvcResult;
 
 /** P4-23: admin REST under /api/admin is for the Super User only. */
@@ -23,10 +26,21 @@ class AdminRestTests extends WebTestSupport {
     @Autowired
     private SettingsService settingsService;
 
+    @Autowired
+    private LoggingSystem loggingSystem;
+
+    private LogLevel originalLevel;
+
     private UserSummary bob;
+
+    @AfterEach
+    void restoreLogLevel() {
+        loggingSystem.setLogLevel("org.codekraken.doc4ai", originalLevel);
+    }
 
     @BeforeEach
     void setUp() {
+        originalLevel = loggingSystem.getLoggerConfiguration("org.codekraken.doc4ai").getConfiguredLevel();
         bob = createUser("Bob Builder", "bob");
         createUser("Plain", "plain");
     }
@@ -141,7 +155,7 @@ class AdminRestTests extends WebTestSupport {
     void shouldReadAndUpdateSettings() throws Exception {
         mvc.perform(put("/api/admin/settings").with(asSuperUser()).with(csrf()).contentType(JSON)
                 .content("{\"dateFormat\":\"yyyy/MM/dd\",\"rejectedRetentionDays\":45,"
-                        + "\"rejectedCleanupEnabled\":false}"))
+                        + "\"rejectedCleanupEnabled\":false,\"logLevel\":\"INFO\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dateFormat").value("yyyy/MM/dd"));
 
@@ -153,13 +167,58 @@ class AdminRestTests extends WebTestSupport {
     }
 
     @Test
+    @DisplayName("OUT-L8: GET and PUT /api/admin/settings carry logLevel and apply it")
+    void shouldReadAndUpdateLogLevel() throws Exception {
+        mvc.perform(get("/api/admin/settings").with(asSuperUser()))
+                .andExpect(jsonPath("$.logLevel").value("INFO"));
+
+        mvc.perform(put("/api/admin/settings").with(asSuperUser()).with(csrf()).contentType(JSON)
+                .content("{\"dateFormat\":\"yyyy/MM/dd\",\"rejectedRetentionDays\":45,"
+                        + "\"rejectedCleanupEnabled\":true,\"logLevel\":\"DEBUG\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logLevel").value("DEBUG"));
+
+        mvc.perform(get("/api/admin/settings").with(asSuperUser()))
+                .andExpect(jsonPath("$.logLevel").value("DEBUG"))
+                .andExpect(jsonPath("$.dateFormat").value("yyyy/MM/dd"))
+                .andExpect(jsonPath("$.rejectedRetentionDays").value(45))
+                .andExpect(jsonPath("$.rejectedCleanupEnabled").value(true));
+        assertThat(loggingSystem.getLoggerConfiguration("org.codekraken.doc4ai").getConfiguredLevel())
+                .isEqualTo(LogLevel.DEBUG);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VERBOSE", ""})
+    @DisplayName("OUT-L4: an invalid log level is a 400 and nothing changes")
+    void shouldRejectInvalidLogLevel(String level) throws Exception {
+        mvc.perform(put("/api/admin/settings").with(asSuperUser()).with(csrf()).contentType(JSON)
+                .content("{\"dateFormat\":\"yyyy/MM/dd\",\"rejectedRetentionDays\":45,"
+                        + "\"rejectedCleanupEnabled\":true,\"logLevel\":\"" + level + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        assertThat(settingsService.current().logLevel()).isEqualTo("INFO");
+        assertThat(settingsService.current().dateFormat()).isNotEqualTo("yyyy/MM/dd");
+    }
+
+    @Test
+    @DisplayName("OUT-L5: a regular user cannot change the log level through REST")
+    void shouldForbidLogLevelChange_forRegularUser() throws Exception {
+        mvc.perform(put("/api/admin/settings").with(asUser("plain")).with(csrf()).contentType(JSON)
+                .content("{\"dateFormat\":\"yyyy/MM/dd\",\"rejectedRetentionDays\":45,"
+                        + "\"rejectedCleanupEnabled\":true,\"logLevel\":\"TRACE\"}"))
+                .andExpect(status().isForbidden());
+
+        assertThat(settingsService.current().logLevel()).isEqualTo("INFO");
+    }
+
+    @Test
     @DisplayName("P4-23: an invalid retention value is a client error and settings stay unchanged")
     void shouldRejectInvalidSettings() throws Exception {
         int before = settingsService.current().rejectedRetentionDays();
 
         mvc.perform(put("/api/admin/settings").with(asSuperUser()).with(csrf()).contentType(JSON)
                 .content("{\"dateFormat\":\"yyyy-MM-dd\",\"rejectedRetentionDays\":-5,"
-                        + "\"rejectedCleanupEnabled\":true}"))
+                        + "\"rejectedCleanupEnabled\":true,\"logLevel\":\"INFO\"}"))
                 .andExpect(status().is4xxClientError());
 
         assertThat(settingsService.current().rejectedRetentionDays()).isEqualTo(before);

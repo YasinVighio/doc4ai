@@ -626,7 +626,7 @@ class ManagementPagesTests extends WebTestSupport {
     @Test
     @DisplayName("P5-14: the document and version pages show dates in the configured date format")
     void shouldFormatDates_withConfiguredFormat() throws Exception {
-        settingsService.updateSettings(SU, new AppSettingsDto("yyyy.MM.dd", 30, false));
+        settingsService.updateSettings(SU, new AppSettingsDto("yyyy.MM.dd", 30, false, "INFO"));
         DocumentDto doc = docWithTwoVersions();
 
         assertThat(html("/documents/" + doc.id())).contains("2030.01.01");

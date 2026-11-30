@@ -23,14 +23,15 @@ See [`docs/implementation-status.md`](docs/implementation-status.md) for detaile
 
 ## Tech stack
 
-Java 25 · Spring Boot 4.2.0 · Spring Security · Spring Data JPA · Liquibase · PostgreSQL · Thymeleaf · Spring AI MCP Server 2.1.0 · Lombok · Maven
+Java 25 · Spring Boot 4.2.0 · Spring Security · Spring Data JPA · Liquibase · PostgreSQL / MySQL · Thymeleaf · Spring AI MCP Server 2.1.0 · Lombok · Maven
 
 ## Getting started
 
 ### Prerequisites
 
 - JDK 25
-- PostgreSQL (the `dev` profile expects `localhost:5432/doc4ai`)
+- PostgreSQL or MySQL (the `dev` profile expects PostgreSQL at `localhost:5432/doc4ai`; for MySQL set `doc4ai.database.vendor: mysql` and `doc4ai.database.url: localhost:3306` in `application-dev.yml`; the JDBC URL and driver are derived from `doc4ai.database.*`)
+- Production (`prod` profile) reads `DB_VENDOR` (`postgres`/`mysql`, asked if missing), `DB_URL` (server `host:port` only, e.g. `localhost:5432`), `DB_NAME`, `DB_USER`, `DB_PWD` (each asked if missing); the database is created if absent
 
 ### Run (dev profile, default)
 
@@ -38,7 +39,7 @@ Dev defaults live in `src/main/resources/application-dev.yml` (placeholder value
 
 | Setting | Default |
 | --- | --- |
-| Database URL | `jdbc:postgresql://localhost:5432/doc4ai` |
+| Database vendor / server / name | `postgres` / `localhost:5432` / `doc4ai` (JDBC URL derived) |
 | DB user / password | `postgres` / `pgadmin12` |
 | Super User | `admin` / `admin` |
 
@@ -60,6 +61,13 @@ Spring Boot's Maven plugin repackages the application with all dependencies into
 
 ```bash
 java -jar target/doc4ai-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
+```
+
+Or use the runner scripts: copy them next to the jar, edit `JAVA_HOME` and the `DB_*` variables at the top, and run them (they only set those variables and run `java -jar` with the `prod` profile; any variable you remove is asked on the console):
+
+```bash
+./doc4ai_runner.sh          # Linux/macOS
+doc4ai_runner.bat           # Windows
 ```
 
 The `prod` profile bootstraps the database settings and Super User at startup and fails fast if they cannot be resolved non-interactively.

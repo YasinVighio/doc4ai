@@ -1,11 +1,10 @@
-# Development only: placeholder values, never use them in production.
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/doc4ai
+doc4ai:
+  database:
+    vendor: postgres
+    url: localhost:5432
+    name: doc4ai
     username: postgres
     password: pgadmin12
-
-doc4ai:
   superuser:
     username: admin
     password: admin

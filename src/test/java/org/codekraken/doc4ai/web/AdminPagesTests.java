@@ -8,12 +8,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.codekraken.doc4ai.settings.SettingsService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -23,8 +26,19 @@ class AdminPagesTests extends WebTestSupport {
     @Autowired
     private SettingsService settingsService;
 
+    @Autowired
+    private LoggingSystem loggingSystem;
+
+    private LogLevel originalLevel;
+
+    @AfterEach
+    void restoreLogLevel() {
+        loggingSystem.setLogLevel("org.codekraken.doc4ai", originalLevel);
+    }
+
     @BeforeEach
     void setUp() {
+        originalLevel = loggingSystem.getLoggerConfiguration("org.codekraken.doc4ai").getConfiguredLevel();
         bobbyId = createUser("Bobby Tables", "bobby").id();
         plainId = createUser("Plain", "plain").id();
     }
@@ -75,6 +89,58 @@ class AdminPagesTests extends WebTestSupport {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(body).contains(format).contains("<form").contains("name=\"_csrf\"");
+    }
+
+    @Test
+    @DisplayName("OUT-L1: the settings page preselects INFO by default")
+    void shouldPreselectInfo_onSettingsPage() throws Exception {
+        String body = mvc.perform(get("/admin/settings").with(asSuperUser())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).containsPattern("(?s)<option[^>]*value=\"INFO\"[^>]*selected|<option[^>]*selected[^>]*value=\"INFO\"")
+                .contains("name=\"logLevel\"");
+    }
+
+    @Test
+    @DisplayName("OUT-L2: saving DEBUG on the settings page stores it, shows it on reload and applies it")
+    void shouldSaveLogLevel_fromSettingsPage() throws Exception {
+        mvc.perform(post("/admin/settings").with(asSuperUser()).with(csrf())
+                .param("dateFormat", "dd.MM.yyyy").param("rejectedRetentionDays", "14")
+                .param("cleanupEnabled", "true").param("logLevel", "DEBUG"))
+                .andExpect(status().is3xxRedirection());
+
+        String body = mvc.perform(get("/admin/settings").with(asSuperUser())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).containsPattern("(?s)<option[^>]*value=\"DEBUG\"[^>]*selected|<option[^>]*selected[^>]*value=\"DEBUG\"");
+        assertThat(settingsService.current().logLevel()).isEqualTo("DEBUG");
+        assertThat(settingsService.current().dateFormat()).isEqualTo("dd.MM.yyyy");
+        assertThat(settingsService.current().rejectedRetentionDays()).isEqualTo(14);
+        assertThat(settingsService.current().rejectedCleanupEnabled()).isTrue();
+        assertThat(loggingSystem.getLoggerConfiguration("org.codekraken.doc4ai").getConfiguredLevel())
+                .isEqualTo(LogLevel.DEBUG);
+    }
+
+    @Test
+    @DisplayName("OUT-L4: an unknown level on the settings page is rejected and nothing changes")
+    void shouldRejectInvalidLogLevel_fromSettingsPage() throws Exception {
+        mvc.perform(post("/admin/settings").with(asSuperUser()).with(csrf())
+                .param("dateFormat", "dd.MM.yyyy").param("rejectedRetentionDays", "14")
+                .param("logLevel", "VERBOSE"))
+                .andExpect(status().is4xxClientError());
+
+        assertThat(settingsService.current().logLevel()).isEqualTo("INFO");
+        assertThat(settingsService.current().dateFormat()).isNotEqualTo("dd.MM.yyyy");
+    }
+
+    @Test
+    @DisplayName("OUT-L5: a regular user cannot post a log level change")
+    void shouldForbidLogLevelPost_forRegularUser() throws Exception {
+        mvc.perform(post("/admin/settings").with(asUser("plain")).with(csrf())
+                .param("dateFormat", "dd.MM.yyyy").param("rejectedRetentionDays", "14")
+                .param("logLevel", "TRACE"))
+                .andExpect(status().isForbidden());
+
+        assertThat(settingsService.current().logLevel()).isEqualTo("INFO");
     }
 
     @Test

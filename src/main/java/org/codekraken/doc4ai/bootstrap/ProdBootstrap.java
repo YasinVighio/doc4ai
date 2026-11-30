@@ -12,18 +12,22 @@ public class ProdBootstrap {
 
     private final ConsoleInput in;
     private final DatabaseConnectionValidator validator;
+    private final DatabaseProvisioner provisioner;
     private final UserService users;
 
-    public ProdBootstrap(ConsoleInput in, DatabaseConnectionValidator validator, UserService users) {
+    public ProdBootstrap(ConsoleInput in, DatabaseConnectionValidator validator, DatabaseProvisioner provisioner,
+            UserService users) {
         this.in = in;
         this.validator = validator;
+        this.provisioner = provisioner;
         this.users = users;
     }
 
-    /** Resolves and validates the database settings; only then prompts for and stores the Super User. */
+    /** Resolves and validates the database settings and ensures the database exists; only then prompts for and stores the Super User. */
     public DatabaseSettings run(Map<String, String> env) {
         DatabaseSettings settings = new ProdDatabaseSettingsResolver().resolve(env, in);
         validator.validate(settings);
+        provisioner.ensureDatabaseExists(settings);
         try {
             new SuperUserPrompt(in, users).run();
         } catch (BootstrapException e) {

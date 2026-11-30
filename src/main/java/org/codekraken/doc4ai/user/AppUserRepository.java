@@ -16,6 +16,8 @@ interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     boolean existsByUsernameKey(String usernameKey);
 
+    Optional<AppUser> findFirstBySuperUserTrue();
+
     List<AppUser> findTop10ByNameContainingIgnoreCaseOrUsernameContainingIgnoreCaseOrderByUsernameAsc(
             String name, String username);
 

@@ -33,7 +33,7 @@ public class AppUser extends org.codekraken.doc4ai.common.IdentifiedEntity {
     @Column(nullable = false)
     private String username;
 
-    @Column(name = "username_key", nullable = false, updatable = false)
+    @Column(name = "username_key", nullable = false)
     private String usernameKey;
 
     @Setter
@@ -54,5 +54,11 @@ public class AppUser extends org.codekraken.doc4ai.common.IdentifiedEntity {
         this.passwordHash = passwordHash;
         this.active = true;
         this.superUser = superUser;
+    }
+
+    /** Replaces the login name; the key is the lower-case form that keeps uniqueness case-insensitive. */
+    public void changeUsername(String username, String usernameKey) {
+        this.username = username;
+        this.usernameKey = usernameKey;
     }
 }

@@ -12,7 +12,7 @@ import org.springframework.core.env.Profiles;
 
 /**
  * Before the context starts under the {@code prod} profile: resolves the database settings, proves the
- * connection works and hands the settings to the datasource. Failure aborts startup.
+ * connection works, creates the database if absent and hands the settings to the datasource. Failure aborts startup.
  */
 public class ProdDatabaseEnvironmentPostProcessor implements EnvironmentPostProcessor {
 
@@ -24,8 +24,10 @@ public class ProdDatabaseEnvironmentPostProcessor implements EnvironmentPostProc
         DatabaseSettings settings = new ProdDatabaseSettingsResolver().resolve(System.getenv(),
                 new StdConsoleInput());
         new JdbcDatabaseConnectionValidator().validate(settings);
+        new JdbcDatabaseProvisioner().ensureDatabaseExists(settings);
         environment.getPropertySources().addFirst(new MapPropertySource("prodDatabaseSettings", Map.of(
-                "spring.datasource.url", settings.url(),
+                "spring.datasource.url", settings.jdbcUrl(),
+                "spring.datasource.driver-class-name", settings.vendor().driverClassName(),
                 "spring.datasource.username", settings.user(),
                 "spring.datasource.password", settings.password())));
     }

@@ -39,7 +39,7 @@ platform. It provides:
   Language                Java
   Application framework   Spring Boot / Spring Framework
   Persistence             Spring Data JPA
-  Database                PostgreSQL
+  Database                PostgreSQL or MySQL
   Vector search           pgvector
   AI-agent interface      MCP
   Server-side templates   Thymeleaf
@@ -792,6 +792,11 @@ users.
 -   Logging behavior must be consistent across application components.
 -   Logs must support troubleshooting, monitoring, and auditing.
 -   Never log passwords, access tokens, or other credentials.
+-   The Super User can set the application log level (ERROR, WARN, INFO,
+    DEBUG, TRACE; default INFO) on the Settings page or via
+    `/api/admin/settings`. It applies to the `org.codekraken.doc4ai`
+    package immediately, is stored as `log_level`, and is re-applied at
+    startup. An unsupported or blank level is rejected.
 
 ### 20.2 Spring Boot Actuator
 
@@ -845,7 +850,10 @@ modal.
 
 Development configuration is read from `application-dev.yml`, including:
 
--   PostgreSQL connection configuration.
+-   Database configuration under `doc4ai.database`: `vendor` (postgres or mysql), `url` (server `host:port` only), `name`, `username`, `password`.
+    The JDBC URL, driver, username and password of the datasource are derived from them at startup. A missing or
+    unsupported vendor, or a malformed url or name, stops startup with a message naming the property (never the password).
+    An explicitly configured `spring.datasource.url` takes precedence, and without `doc4ai.database.*` the datasource settings stay untouched.
 -   Super User username.
 -   Super User password.
 
@@ -855,9 +863,11 @@ The development bootstrap uses those configured Super User credentials.
 
 Production database configuration is read from:
 
--   `POSTGRES_DB_URL`
--   `POSTGRES_DB_USER`
--   `POSTGRES_DB_PWD`
+-   `DB_VENDOR` (`postgres` or `mysql`; prompted as "1. Postgres 2. MySQL" when missing)
+-   `DB_URL` (server `host:port` only; an optional `jdbc:<vendor>://` prefix is tolerated, a database path or spaces are rejected)
+-   `DB_NAME` (letters, digits and `_` only; prompted separately, blank answers are asked again)
+-   `DB_USER`
+-   `DB_PWD`
 
 If any required variable is missing, prompt the operator for the missing
 value using console input (`System.out.println()` and `Scanner`, as
@@ -865,8 +875,8 @@ specified).
 
 Then:
 
-1.  Build the database connection configuration.
-2.  Test the PostgreSQL connection.
+1.  Build the JDBC URL from vendor, `DB_URL` and `DB_NAME`. Prompt order for missing values: vendor, URL, name, user, password.
+2.  Test the database server connection, then create the database if it is absent.
 3.  If the connection fails, display a clear and actionable error
     message.
 4.  Exit startup without continuing application initialization.
@@ -978,7 +988,7 @@ finalized before implementation.
 -   No supplied environment means `dev`.
 -   Development settings are read from `application-dev.yml`.
 -   Production prompts for missing database environment variables.
--   Production validates PostgreSQL connectivity and exits on failure.
+-   Production validates database connectivity and exits on failure.
 -   Production always prompts for Super User credentials and creates or
     updates the Super User accordingly.
 
@@ -1055,6 +1065,8 @@ has not been confirmed.
 
   Rejected-document       Global                  Super User
   retention period                                
+
+  Application log level   Application-wide        Super User
 
   Database                Development environment `application-dev.yml`
   URL/user/password in                            

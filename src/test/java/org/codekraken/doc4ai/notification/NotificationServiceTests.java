@@ -172,7 +172,7 @@ class NotificationServiceTests extends Phase3TestSupport {
     @Test
     @DisplayName("P4-7: cleaning up a rejected document notifies its author")
     void shouldNotifyAuthor_whenRejectedDocumentCleanedUp() {
-        settingsService.updateSettings(SU, new AppSettingsDto("yyyy-MM-dd HH:mm", 30, true));
+        settingsService.updateSettings(SU, new AppSettingsDto("yyyy-MM-dd HH:mm", 30, true, "INFO"));
         DocumentDto doc = pendingDoc();
         documentService.rejectDocument("approver", doc.id());
         documentService.chooseRejectedDisposition("author", doc.id(), RejectionDisposition.DELETE_AFTER_RETENTION);

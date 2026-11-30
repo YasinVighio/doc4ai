@@ -285,7 +285,8 @@ The application shall support development and production bootstrap
 behavior. Development is the default environment when no environment is
 specified. Production shall obtain database configuration from
 environment variables or interactive console prompts and shall validate
-the database connection before continuing.
+the database connection before continuing. The database server
+address (`host:port`) and the database name are supplied separately.
 
 ## 8. Business Rules and Constraints
 
@@ -347,7 +348,7 @@ The agreed technology stack is:
 -   Spring Boot
 -   Spring Framework
 -   Spring Data JPA
--   PostgreSQL
+-   PostgreSQL or MySQL
 -   pgvector for embeddings and semantic search
 -   MCP server
 -   Thymeleaf

@@ -23,7 +23,7 @@ class DateFormatterTests extends Phase3TestSupport {
     @Test
     @DisplayName("P4-15: instants are formatted with the configured date format (clock zone)")
     void shouldFormatWithConfiguredPattern_whenSettingIsChanged() {
-        settingsService.updateSettings(SU, new AppSettingsDto("dd/MM/yyyy HH:mm", 30, false));
+        settingsService.updateSettings(SU, new AppSettingsDto("dd/MM/yyyy HH:mm", 30, false, "INFO"));
 
         assertThat(dateFormatter.format(MOMENT)).isEqualTo("04/03/2030 15:45");
     }
@@ -37,8 +37,8 @@ class DateFormatterTests extends Phase3TestSupport {
     @Test
     @DisplayName("P4-15: a later change of the setting is applied to the next formatting")
     void shouldApplyNewPattern_whenSettingChangedAgain() {
-        settingsService.updateSettings(SU, new AppSettingsDto("dd/MM/yyyy HH:mm", 30, false));
-        settingsService.updateSettings(SU, new AppSettingsDto("yyyy.MM.dd", 30, false));
+        settingsService.updateSettings(SU, new AppSettingsDto("dd/MM/yyyy HH:mm", 30, false, "INFO"));
+        settingsService.updateSettings(SU, new AppSettingsDto("yyyy.MM.dd", 30, false, "INFO"));
 
         assertThat(dateFormatter.format(MOMENT)).isEqualTo("2030.03.04");
     }

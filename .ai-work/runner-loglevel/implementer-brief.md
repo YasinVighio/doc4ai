@@ -1,0 +1,6 @@
+# implementer-brief - log level + runner scripts
+Make tests pass; do not edit tests. Outcomes: .ai-work/runner-loglevel/outcomes.md.
+- OUT-L1..L8: add logLevel to AppSettingsDto, SettingsService (key `log_level`, validate against LogLevel ERROR/WARN/INFO/DEBUG/TRACE, apply via LoggingSystem on update), `LogLevelApplier` (config/, public `apply()`) run at startup from stored setting (replace hard-coded INFO in config/LoggingConfig.java but keep INFO default; must not fail startup if DB/setting is unavailable), AdminPageController + templates/admin/settings.html (select field), AdminApiController payload. Keep Super User check and audit.
+- OUT-R1/R2: create doc4ai_runner.sh (chmod +x, bash, `set -euo pipefail`-style, jar lookup: script dir `doc4ai*.jar` then target/doc4ai-*.jar excluding *.original, java check, `exec java -jar "$JAR" --spring.profiles.active=prod "$@"`) and doc4ai_runner.bat (same logic, `%~dp0`, `java -jar`, `exit /b %ERRORLEVEL%`), both at repo root; no secrets in them. Keep stdin attached.
+- OUT-R3: README run section; docs/fsd.md §20.1 and Appendix B (log level setting); docs/test-cases (add cases to a new docs/test-cases/runner-loglevel.md).
+Skills: java, spring-boot, thymeleaf, web-security.
