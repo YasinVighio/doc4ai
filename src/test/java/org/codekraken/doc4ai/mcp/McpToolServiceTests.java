@@ -29,7 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class McpToolServiceTests extends Phase3TestSupport {
 
     private static final Set<String> EXPECTED_TOOLS = Set.of("create_doc", "fetch_doc", "update_doc", "search_doc",
-            "fetch_workspace", "fetch_doc_group");
+            "fetch_workspace", "fetch_doc_group", "fetch_doc_type");
 
     @Autowired
     private McpToolService tools;
@@ -62,7 +62,7 @@ class McpToolServiceTests extends Phase3TestSupport {
     // ---- P4-2
 
     @Test
-    @DisplayName("P4-2: exactly the six specified tools exist and none can delete anything")
+    @DisplayName("P4-2: exactly the specified tools exist and none can delete anything")
     void shouldRegisterExactlyTheSpecifiedTools() {
         assertThat(tools.toolNames()).containsExactlyInAnyOrderElementsOf(EXPECTED_TOOLS);
         assertThat(tools.toolNames()).noneMatch(name -> name.contains("delete"));
@@ -148,6 +148,18 @@ class McpToolServiceTests extends Phase3TestSupport {
                 .extracting(w -> ((Number) w.get("id")).longValue())
                 .containsExactlyInAnyOrder(openWs.id(), named.id());
         assertThat(items(tools.call("outsider", "fetch_workspace", Map.of()))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("fetch_doc_type finds by part of the name, lists all without a name, and needs view permission")
+    void shouldFetchDocumentTypesByName() {
+        assertThat(items(tools.call(SU, "fetch_doc_type", Map.of("name", type.name().substring(1, 3).toUpperCase()))))
+                .extracting(item -> item.get("id")).contains(type.id());
+        assertThat(items(tools.call(SU, "fetch_doc_type", Map.of()))).extracting(item -> item.get("id"))
+                .contains(type.id());
+        assertThat(items(tools.call(SU, "fetch_doc_type", Map.of("name", "no-such-type")))).isEmpty();
+        assertThatThrownBy(() -> tools.call("outsider", "fetch_doc_type", Map.of()))
+                .isInstanceOf(McpToolException.class);
     }
 
     @Test

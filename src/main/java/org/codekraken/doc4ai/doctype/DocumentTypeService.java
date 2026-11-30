@@ -59,6 +59,14 @@ public class DocumentTypeService {
         return repository.findAll().stream().map(DocumentTypeService::toDto).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<DocumentTypeDto> findDocumentTypes(String actor, String name) {
+        String wanted = name == null ? "" : name.strip().toLowerCase(java.util.Locale.ROOT);
+        return listDocumentTypes(actor).stream()
+                .filter(type -> type.name().toLowerCase(java.util.Locale.ROOT).contains(wanted))
+                .toList();
+    }
+
     /** Pick-list for every logged-in user: anyone who creates a document must be able to choose its type. */
     @Transactional(readOnly = true)
     public List<DocumentTypeDto> listAvailableTypes() {

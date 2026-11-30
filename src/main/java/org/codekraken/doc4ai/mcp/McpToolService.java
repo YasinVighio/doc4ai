@@ -9,6 +9,7 @@ import java.util.function.BiFunction;
 
 import org.codekraken.doc4ai.changerequest.ChangeRequestService;
 import org.codekraken.doc4ai.docgroup.DocGroupService;
+import org.codekraken.doc4ai.doctype.DocumentTypeService;
 import org.codekraken.doc4ai.document.DocumentSearchService;
 import org.codekraken.doc4ai.document.DocumentService;
 import org.codekraken.doc4ai.document.SuggestionService;
@@ -44,9 +45,12 @@ public class McpToolService {
     private final ChangeRequestService changeRequests;
     private final WorkspaceService workspaces;
     private final DocGroupService docGroups;
+    private final DocumentTypeService docTypes;
 
     public McpToolService(DocumentService documents, DocumentSearchService search, SuggestionService suggestions,
-            ChangeRequestService changeRequests, WorkspaceService workspaces, DocGroupService docGroups) {
+            ChangeRequestService changeRequests, WorkspaceService workspaces, DocGroupService docGroups,
+            DocumentTypeService docTypes) {
+        this.docTypes = docTypes;
         this.documents = documents;
         this.search = search;
         this.suggestions = suggestions;
@@ -56,6 +60,7 @@ public class McpToolService {
         registerDocumentTools();
         registerWorkspaceTools();
         registerDocGroupTools();
+        registerDocTypeTools();
     }
 
     public Set<String> toolNames() {
@@ -136,6 +141,13 @@ public class McpToolService {
                 + "of them when no name is given", Map.of("name", "string"), List.of(),
                 (actor, args) -> ToolResults.items(docGroups.findDocGroups(actor, args.optionalString("name"))
                         .stream().map(ToolResults::docGroup).toList()));
+    }
+
+    private void registerDocTypeTools() {
+        register("fetch_doc_type", "Lists the document types the caller can view whose name contains 'name', or "
+                + "all of them when no name is given", Map.of("name", "string"), List.of(),
+                (actor, args) -> ToolResults.items(docTypes.findDocumentTypes(actor, args.optionalString("name"))
+                        .stream().map(ToolResults::documentType).toList()));
     }
 
     private Map<String, Object> fetchDocuments(String actor, ToolArguments args) {

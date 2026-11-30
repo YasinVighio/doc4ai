@@ -10,6 +10,7 @@ import org.codekraken.doc4ai.docgroup.dto.DocGroupDto;
 import org.codekraken.doc4ai.document.dto.DocumentDto;
 import org.codekraken.doc4ai.document.dto.ReviewDto;
 import org.codekraken.doc4ai.document.dto.SuggestionDto;
+import org.codekraken.doc4ai.doctype.dto.DocumentTypeDto;
 import org.codekraken.doc4ai.workspace.dto.WorkspaceDto;
 
 /** Turns service DTOs into plain maps for the tool results. */
@@ -77,6 +78,14 @@ public final class ToolResults {
         map.put("name", workspace.name());
         map.put("description", workspace.description());
         map.put("publishingMode", workspace.publishingMode().name());
+        return map;
+    }
+
+    public static Map<String, Object> documentType(DocumentTypeDto type) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", type.id());
+        map.put("name", type.name());
+        map.put("description", type.description());
         return map;
     }
 
